@@ -1,9 +1,9 @@
 """
 Modulo: Economia y Comercio de Snd-Worlds
 Reglas:
-- Búsquedas (Wanted Ads) con reserva de fondos.
-- Suerte (LUK) calculada para loot.
-- Impuestos regionales, Banco con intereses y Contratos de Mercenarios.
+- Búsquedas, Impuestos Regionales, Banco, Contratos de Mercenarios.
+- Sistema de Suerte (LUK) para Loot.
+- Gestor de Inflación: Sistema de 'Quema' de moneda en transacciones de alto nivel.
 """
 
 import time
@@ -28,38 +28,37 @@ class Billetera:
             return True
         return False
 
+class GestorInflacion:
+    """Controla la cantidad de moneda circulante quemando un % en transacciones de alto valor."""
+    @staticmethod
+    def aplicar_quema_moneda(cantidad: int) -> int:
+        # A partir de 1 Diamante, se quema un 2% adicional para controlar la inflación
+        if cantidad >= VALOR_COBRE["diamante"]:
+            quema = int(cantidad * 0.02)
+            return quema
+        return 0
+
 class SistemaEconomicoGlobal:
-    banco_central = {} # {jugador_id: {"saldo": int, "ultimo_update": float}}
+    banco_central = {} 
     impuestos_reino = {"Humano": 0.05, "Elfo": 0.04, "Enano": 0.02, "Bestia": 0.06}
-    contratos_activos = {} # {id_contrato: {"cliente": str, "pago": int, "tarea": str}}
+    contratos_activos = {}
 
     @classmethod
     def aplicar_interes_bancario(cls, jugador_id: str):
         if jugador_id in cls.banco_central:
             cuenta = cls.banco_central[jugador_id]
-            # 0.1% de interés si han pasado más de 24h (86400s)
             if time.time() - cuenta["ultimo_update"] > 86400:
                 cuenta["saldo"] += int(cuenta["saldo"] * 0.001)
                 cuenta["ultimo_update"] = time.time()
 
     @classmethod
     def crear_contrato_mercenario(cls, cliente: object, recompensa: int, tarea: str):
-        # Escrow para servicios
         if cliente.mochila.billetera.retirar_cobre(recompensa, f"Depósito contrato: {tarea}"):
             c_id = f"CT_{time.time()}"
             cls.contratos_activos[c_id] = {"cliente": cliente.nombre, "pago": recompensa, "tarea": tarea}
             return True, c_id
         return False, "Fondos insuficientes."
 
-    @classmethod
-    def completar_contrato(cls, contrato_id: str, mercenario: object):
-        if contrato_id in cls.contratos_activos:
-            pago = cls.contratos_activos.pop(contrato_id)["pago"]
-            mercenario.mochila.billetera.depositar(pago, "Pago por contrato completado")
-            return True
-        return False
-
-# --- LÓGICA DE LOOT ---
 def calcular_drop_suerte(jugador_stats: dict) -> str:
     roll = random.randint(1, 100) + (jugador_stats.get("LUK", 10) // 2)
     if roll > 95: return "I"
@@ -74,9 +73,10 @@ class SistemaComercio:
     @classmethod
     def publicar_busqueda(cls, jugador: object, item_nombre: str, precio_ofrecido: int, reino: str):
         impuesto = SistemaEconomicoGlobal.impuestos_reino.get(reino, 0.05)
-        coste_total = precio_ofrecido + int(precio_ofrecido * impuesto)
+        quema = GestorInflacion.aplicar_quema_moneda(precio_ofrecido)
+        coste_total = precio_ofrecido + int(precio_ofrecido * impuesto) + quema
         
-        if jugador.mochila.billetera.retirar_cobre(coste_total, f"Publicar búsqueda en {reino}"):
+        if jugador.mochila.billetera.retirar_cobre(coste_total, f"Publicar búsqueda en {reino} (Incluye quema inflacionaria)"):
             cls.busquedas_activas.append({"jugador": jugador.nombre, "item": item_nombre, "precio": precio_ofrecido})
-            return True, f"Búsqueda publicada. Impuesto regional ({int(impuesto*100)}%) aplicado."
-        return False, "Fondos insuficientes (impuesto incluido)."
+            return True, f"Búsqueda publicada. (Tasa de quema aplicada: {quema} cobre)."
+        return False, "Fondos insuficientes."

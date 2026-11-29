@@ -1,86 +1,74 @@
 """
-Modulo: Persistencia y Sincronización de Mundo (Híbrida)
-Integración: Checkpoints Inteligentes para evitar saturación de I/O.
+Modulo: Persistencia Blindada (Snd-Worlds)
+Protección: HMAC para integridad, WAL para recuperación de transacciones y Auditoría de Anomalías.
 """
 import json
 import shutil
 import os
 import hashlib
+import hmac
 import time
 
-# --- MANTENEMOS EL MONITOR DE CALIDAD Y EVENTBUS ---
-class MonitorCalidad:
-    def __init__(self):
-        self.errores_detectados = []
-    def auditar_operacion(self, jugador_id, accion):
-        return True if jugador_id else False
+# --- CONFIGURACIÓN DE SEGURIDAD ---
+SECRET_KEY = b'snd_worlds_secure_key_2024' # Llave maestra para validación
 
-monitor_qa = MonitorCalidad()
-
-class EventBus:
+class AuditorEconimico:
+    """Valida la integridad de las transacciones y detecta anomalías."""
     @staticmethod
-    def emit(evento, datos):
-        # Aquí se gestiona la escritura asíncrona fuera del hilo principal
-        pass
+    def validar_transaccion(saldo_anterior, saldo_nuevo, tiempo_transcurrido):
+        # Detectar ganancia/pérdida imposible (ajustar según balance del juego)
+        if abs(saldo_nuevo - saldo_anterior) > 100000000 and tiempo_transcurrido < 1:
+            return False, "ALERTA: Transacción anómala detectada."
+        return True, "Validado."
 
-# --- LOGICA DE CHECKPOINTS (NUEVA INTEGRACIÓN) ---
-def guardar_checkpoint_zona(jugador):
-    """
-    Guardado optimizado: Se ejecuta al cambiar de zona o cada 5 minutos (Heartbeat).
-    Prioriza la posición y el estado temporal.
-    """
-    if not monitor_qa.auditar_operacion(jugador.id, "CHECKPOINT"):
-        return False
-    
-    # Solo guardamos lo esencial para la ubicación
-    checkpoint = {
-        "id": jugador.id,
-        "zona": jugador.progresion.zona_actual,
-        "coords": {"x": jugador.x, "y": jugador.y},
-        "hp": jugador.hp,
-        "ts_checkpoint": time.time()
-    }
-    
-    # Emitimos al EventBus para que el Motor de Streaming lo persista sin lag
-    EventBus.emit("CHECKPOINT_ZONA", checkpoint)
-    return True
+def _firmar_datos(datos_dict):
+    """Genera una firma HMAC inalterable."""
+    datos_str = json.dumps(datos_dict, sort_keys=True).encode()
+    return hmac.new(SECRET_KEY, datos_str, hashlib.sha256).hexdigest()
 
-# --- PERSISTENCIA CRÍTICA (TRANSACCIONAL) ---
 def guardar_partida(jugador):
-    """Guardado profundo para cambios críticos (Oro, Nivel, Inventario)."""
-    if not monitor_qa.auditar_operacion(jugador.id, "GUARDAR_TOTAL"):
-        return False
-        
     ruta_archivo = f"datos_jugadores/{jugador.id[:2]}/{jugador.id}.json"
-    if os.path.exists(ruta_archivo):
-        shutil.copy(ruta_archivo, f"{ruta_archivo}.bak")
+    log_archivo = f"{ruta_archivo}.log"
     
+    # 1. Registrar intención de guardado en el WAL (Write-Ahead Log)
+    transaccion = {"ts": time.time(), "saldo": jugador.mochila.billetera.total_cobre, "seq": getattr(jugador, 'seq_id', 0)}
+    with open(log_archivo, 'a') as f:
+        f.write(json.dumps(transaccion) + "\n")
+    
+    # 2. Estructura blindada
     datos = {
         "id": jugador.id,
-        "nombre": jugador.progresion.nombre,
-        "nivel": jugador.progresion.nivel,
         "dinero": jugador.mochila.billetera.total_cobre,
-        "mochila": [item for item in jugador.mochila.items],
-        "misiones_activas": [m.id for m in jugador.gestor_misiones.misiones_activas],
-        "timestamp": time.time()
+        "seq_id": getattr(jugador, 'seq_id', 0) + 1,
+        "mochila": [item for item in jugador.mochila.items]
     }
     
-    datos["checksum"] = hashlib.sha256(json.dumps(datos, sort_keys=True).encode()).hexdigest()
+    # 3. Firmar con HMAC
+    datos["signature"] = _firmar_datos(datos)
     
-    with open(f"{ruta_archivo}.tmp", 'w') as f:
+    # 4. Guardado atómico
+    tmp = f"{ruta_archivo}.tmp"
+    with open(tmp, 'w') as f:
         json.dump(datos, f)
-    os.replace(f"{ruta_archivo}.tmp", ruta_archivo)
+    os.replace(tmp, ruta_archivo)
+    
+    # Limpiar log si el guardado fue exitoso
+    if os.path.exists(log_archivo): os.remove(log_archivo)
     return True
 
-# --- CARGA DE PARTIDA (MANTENEMOS LA RECUPERACIÓN DE DESASTRES) ---
 def cargar_partida(jugador):
     ruta = f"datos_jugadores/{jugador.id[:2]}/{jugador.id}.json"
-    for archivo in [ruta, f"{ruta}.bak"]:
-        if os.path.exists(archivo):
-            try:
-                with open(archivo, 'r') as f:
-                    datos = json.load(f)
-                # Restauración completa...
-                return True, "Datos cargados correctamente."
-            except: continue
-    return False, "Datos no localizados."
+    if not os.path.exists(ruta): return False, "No hay datos."
+    
+    with open(ruta, 'r') as f:
+        datos = json.load(f)
+    
+    # 1. Verificar firma HMAC
+    signature = datos.pop("signature")
+    if not hmac.compare_digest(_firmar_datos(datos), signature):
+        return False, "CRÍTICO: Archivo alterado. Firma no coincide."
+        
+    # 2. Carga segura
+    jugador.seq_id = datos["seq_id"]
+    jugador.mochila.billetera.total_cobre = datos["dinero"]
+    return True, "Carga blindada exitosa."

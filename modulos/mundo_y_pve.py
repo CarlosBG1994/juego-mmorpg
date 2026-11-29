@@ -1,31 +1,46 @@
 """
 Modulo: Mundo y PvE de Snd-Worlds
-Gestiona los 4 reinos, biomas, climas, oficios y el sistema avanzado de Jefes de Zona.
+Gestiona los 4 reinos, biomas, climas, oficios, jefes de zona, 
+rutas fronterizas, drops y sinergia de fabricación.
 """
 
-# ... [Mantenemos TALLERES_POR_REINO y ESTRUCTURA_URBANA_REINOS intactos] ...
-
-# SISTEMA DE JEFES Y ZONAS (Gestión Avanzada)
-# Cada zona tiene un rango y sus propios jefes élite
-GESTION_JEFES_ZONA = {
-    "Zonas_1_15": {"nombre": "Tierras Bajas", "jefes": ["Jefe Bandido", "Lobo Alfa"], "respawn": 15},
-    "Zonas_16_25": {"nombre": "Valles Salvajes", "jefes": ["Ogro del Pantano", "Espíritu Protector"], "respawn": 15},
-    "Zonas_26_35": {"nombre": "Tierras Fronterizas", "jefes": ["Caballero Renegado", "Cazador de Bestias"], "respawn": 17},
-    "Zonas_36_45": {"nombre": "Cavernas Hostiles", "jefes": ["Golem de Piedra", "Sacerdote Oscuro"], "respawn": 17},
-    "Zonas_46_60": {"nombre": "Bastiones de Elite", "jefes": ["Comandante Abisal", "Dragón Menor"], "respawn": 20},
-    "Zonas_Neutrales": {"nombre": "El Nexo", "jefes": ["El Coloso del Nexo", "Avatar de Malakor'zeth"], "respawn": 20}
+# --- [SISTEMA DE DROPS Y FABRICACIÓN] ---
+TABLAS_DROP_JEFES = {
+    "Jefe_Bajo": {"objetos": ["Piel de lobo", "Hierro base"], "prob_mitica": 0.01},
+    "Jefe_Elite": {"objetos": ["Acero forjado", "Gema de poder", "Esencia de zona"], "prob_mitica": 0.05},
+    "Jefe_Nexo": {"objetos": ["Fragmento del Nexo", "Arma legendaria"], "prob_mitica": 0.15}
 }
 
-class GestorJefes:
-    """Controla el estado, spawn y botín de los jefes de zona."""
-    @staticmethod
-    def obtener_estado_jefe(zona_rango):
-        return f"Jefe activo en {zona_rango}. Esperando grupo de aventureros."
+RECETAS_SINTERGICAS = {
+    "Arma_Legendaria": {"materiales": {"Fragmento del Nexo": 1, "Acero forjado": 5}, "nivel_min": 80},
+    "Armadura_Elite": {"materiales": {"Esencia de zona": 3, "Piel de lobo": 10}, "nivel_min": 45},
+    "Accesorio_Gema": {"materiales": {"Gema de poder": 2, "Hierro base": 5}, "nivel_min": 25}
+}
 
+# --- [ESTRUCTURA URBANA Y BIOMAS] ---
+ESTRUCTURA_URBANA_REINOS = {
+    "Reino Humano": {"entorno": "Planicies fértiles", "capital": "Fortaleza Solar", "castillo": "Castillo de Aurelius"},
+    "Reino Elfo": {"entorno": "Bosques y praderas de éter", "capital": "Arbol Corazon de Sylva", "castillo": "Palacio de Cristal Élfico"},
+    "Reino Enano": {"entorno": "Montañas escarpadas", "capital": "Forja Profunda de Kar-Drak", "castillo": "Ciudadela Forjaeterna"},
+    "Reino Hombre Bestia": {"entorno": "Zonas áridas y oasis", "capital": "Bastion Primordial", "castillo": "Fortaleza de Kaelen"}
+}
+
+# --- [GESTIÓN DE JEFES Y MAZMORRAS] ---
+GESTION_JEFES_ZONA = {
+    "Zonas_1_15": {"jefes": ["Jefe Bandido", "Lobo Alfa"], "respawn": 15},
+    "Zonas_46_60": {"jefes": ["Comandante Abisal", "Dragón Menor"], "respawn": 20},
+    "Zonas_Neutrales": {"jefes": ["El Coloso del Nexo", "Avatar de Malakor'zeth"], "respawn": 20}
+}
+
+class GestorSinergiaArtesanal:
     @staticmethod
-    def aplicar_recompensa_grupal(party):
-        # Coordinación con otros agentes para el loot
-        return "Botín de jefe distribuido equitativamente entre los participantes."
+    def verificar_fabricacion(jugador, receta_id, inventario_materiales):
+        receta = RECETAS_SINTERGICAS.get(receta_id)
+        if not receta: return "Receta no encontrada."
+        for mat, cant in receta["materiales"].items():
+            if inventario_materiales.get(mat, 0) < cant:
+                return f"Faltan materiales: {mat}."
+        return "Materiales validados."
 
 class Mazmorra:
     def __init__(self, nombre: str, nivel_recomendado: int, zona: str, jefe_final: str):
@@ -33,14 +48,15 @@ class Mazmorra:
         self.nivel_recomendado = nivel_recomendado
         self.zona = zona
         self.jefe_final = jefe_final
-        self.respawn_jefe = 18 # Promedio de los rangos (15-20 min)
-        self.npcs_eventos = ["Guía de Mazmorra", "Comerciante de Suministros"]
+        self.respawn_jefe = 18 
 
     def derrotar_jefe(self):
-        return f"¡{self.jefe_final} ha caído! El respawn se ha iniciado en {self.respawn_jefe} minutos."
+        return f"¡{self.jefe_final} derrotado! Respawn en {self.respawn_jefe} min."
 
-# Funciones de utilidad que persisten
+class GestorEventosMundo:
+    @staticmethod
+    def iniciar_evento_invasion(zona_origen, zona_destino):
+        return f"¡ALERTA! Invasión desde {zona_origen} hacia {zona_destino}."
+
 def obtener_escena_jugador(posicion_x, posicion_y):
-    return {"entidades": "Renderizado de alta definición", "clima": "Dinámico", "estado_jefes": "Sincronizado"}
-
-# ... [Mantenemos ESTRUCTURA_URBANA_REINOS y TALLERES_POR_REINO aquí debajo] ...
+    return {"entidades": "Renderizado 3D de alta definición", "clima": "Dinámico", "estado_jefes": "Activo"}

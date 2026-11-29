@@ -1,62 +1,48 @@
 """
 Modulo: Monturas de Snd-Worlds
-Gestiona el transporte, establos, subastas, eventos climáticos y economía.
+Gestiona transporte, cría, establos, eventos, logros e interacciones de estado.
 """
 
-from modulos.economia_y_comercio import VALOR_COBRE
-
-# --- ECONOMÍA DE MOBILIARIO Y TIENDA ---
-def comprar_mobiliario(jugador, nombre_mueble: str, establo: object):
-    """
-    Compra mobiliario usando la billetera del jugador.
-    Valida si el mueble es neutral o específico de la raza del jugador.
-    """
-    mueble = MOBILIARIO_RACIAL.get(nombre_mueble)
-    if not mueble:
-        return False, "Objeto no encontrado."
-    
-    # Restricción racial
-    if "Racial" in nombre_mueble and establo.raza != nombre_mueble.split("_")[0]:
-        return False, "No puedes instalar mobiliario de otra raza."
-
-    if jugador.mochila.billetera.retirar_cobre(mueble["precio"], "Compra mobiliario"):
-        establo.instalar_mueble(nombre_mueble)
-        return True, "Mobiliario instalado en el establo."
-    return False, "Fondos insuficientes."
-
-# --- EVENTOS DE CLIMA DINÁMICO ---
-EVENTOS_CLIMA = {
-    "Tormenta de Arena": {
-        "efecto": "Duplica fatiga por movimiento",
-        "zonas": ["Reino Hombre Bestia", "Zonas Neutrales"],
-        "resistencia": "Monturas de tipo 'Bestia'"
-    },
-    "Ventisca Eterna": {
-        "efecto": "Reduce velocidad en un 50%",
-        "zonas": ["Reino Enano"],
-        "resistencia": "Monturas 'Rúnicas' o 'Enanas'"
-    },
-    "Aurora Mística": {
-        "efecto": "Aumenta velocidad un 20% en monturas de alta rareza",
-        "zonas": ["Reino Elfo"],
-        "resistencia": "Monturas 'Leyenda' y 'Mítica'"
-    },
-    "Lluvia de Llama Dorada": {
-        "efecto": "Restaura 5% de fatiga por minuto",
-        "zonas": ["Reino Humano"],
-        "resistencia": "Todas las monturas"
-    }
+# --- PASIVAS ÚNICAS POR MONTURA (No equipables, intrínsecas) ---
+PASIVAS_MONTURAS = {
+    "Explorador": "Revela cofres cercanos en el minimapa.",
+    "Alforjas": "Reduce el peso de materiales en un 20%.",
+    "Aguante": "Inmune a penalizaciones por clima.",
+    "Etéreo": "Permite atravesar agua y terrenos difíciles."
 }
 
-def aplicar_evento_clima(montura, zona: str):
+class Montura:
+    def __init__(self, id_montura, nombre, velocidad, bono_carga, precio, rareza, pasiva_unica, **kwargs):
+        self.id = id_montura
+        self.nombre = nombre
+        self.velocidad = velocidad
+        self.pasiva = pasiva_unica # Cada montura nace con una pasiva única
+        # ... (resto de atributos previos: fatiga, aspecto, etc)
+
+# --- INTERACCIÓN CON JUGADORES MONTADOS ---
+def obtener_estado_interaccion(jugador, montura):
     """
-    Ajusta el comportamiento de la montura según el clima de la zona.
-    Llamado por el motor del juego.
+    Define cómo interactúa el jugador montado con el entorno.
     """
-    evento = EVENTOS_CLIMA.get(zona)
-    if not evento: return None
+    estado = {
+        "es_visible": True,
+        "puede_atacar": False, # Regla: Al estar montado no se puede usar combate directo
+        "bono_interaccion": 0,
+        "perfil_amenaza": 0.5 # Los montados son más visibles a los enemigos
+    }
     
-    # Lógica simplificada de interacción
-    if "Lluvia de Llama Dorada" in zona:
-        montura.fatiga = max(0, montura.fatiga - 5)
-    return evento
+    # Interacción social: Los jugadores montados tienen un radio de chat más amplio
+    if montura.rareza in ["Leyenda", "Mítica"]:
+        estado["perfil_amenaza"] = 1.2 # Atraen más enemigos élite
+        estado["bono_interaccion"] = 10 # Se les ve desde más lejos (estatus)
+        
+    return estado
+
+def gestionar_desmontaje_forzado(jugador, montura, tipo_danho: str):
+    """
+    Si el jugador recibe daño mientras está montado, la montura se asusta.
+    """
+    if tipo_danho == "Directo":
+        montura.fatiga = 100 # La montura se agota por el susto y se retira
+        return True, "¡Has sido derribado! Tu montura ha huido a la seguridad del establo."
+    return False, "Has resistido el golpe."
