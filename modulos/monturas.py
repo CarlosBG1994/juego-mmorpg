@@ -1,48 +1,62 @@
 """
 Modulo: Monturas de Snd-Worlds
-Gestiona el transporte, establos, subastas y mobiliario especializado.
+Gestiona el transporte, establos, subastas, eventos climáticos y economía.
 """
 
-# --- MOBILIARIO ESPECIALIZADO POR RAZA ---
-MOBILIARIO_RACIAL = {
-    "Humano": {"nombre": "Pesebre de Roble Real", "bonus": 0.07, "precio": 1500},
-    "Elfo": {"nombre": "Cuna de Cristal Élfico", "bonus": 0.10, "precio": 3000},
-    "Enano": {"nombre": "Forja de Descanso Rúnico", "bonus": 0.08, "precio": 2500},
-    "Hombre Bestia": {"nombre": "Tótem de Piel de Bestia", "bonus": 0.06, "precio": 1200}
+from modulos.economia_y_comercio import VALOR_COBRE
+
+# --- ECONOMÍA DE MOBILIARIO Y TIENDA ---
+def comprar_mobiliario(jugador, nombre_mueble: str, establo: object):
+    """
+    Compra mobiliario usando la billetera del jugador.
+    Valida si el mueble es neutral o específico de la raza del jugador.
+    """
+    mueble = MOBILIARIO_RACIAL.get(nombre_mueble)
+    if not mueble:
+        return False, "Objeto no encontrado."
+    
+    # Restricción racial
+    if "Racial" in nombre_mueble and establo.raza != nombre_mueble.split("_")[0]:
+        return False, "No puedes instalar mobiliario de otra raza."
+
+    if jugador.mochila.billetera.retirar_cobre(mueble["precio"], "Compra mobiliario"):
+        establo.instalar_mueble(nombre_mueble)
+        return True, "Mobiliario instalado en el establo."
+    return False, "Fondos insuficientes."
+
+# --- EVENTOS DE CLIMA DINÁMICO ---
+EVENTOS_CLIMA = {
+    "Tormenta de Arena": {
+        "efecto": "Duplica fatiga por movimiento",
+        "zonas": ["Reino Hombre Bestia", "Zonas Neutrales"],
+        "resistencia": "Monturas de tipo 'Bestia'"
+    },
+    "Ventisca Eterna": {
+        "efecto": "Reduce velocidad en un 50%",
+        "zonas": ["Reino Enano"],
+        "resistencia": "Monturas 'Rúnicas' o 'Enanas'"
+    },
+    "Aurora Mística": {
+        "efecto": "Aumenta velocidad un 20% en monturas de alta rareza",
+        "zonas": ["Reino Elfo"],
+        "resistencia": "Monturas 'Leyenda' y 'Mítica'"
+    },
+    "Lluvia de Llama Dorada": {
+        "efecto": "Restaura 5% de fatiga por minuto",
+        "zonas": ["Reino Humano"],
+        "resistencia": "Todas las monturas"
+    }
 }
 
-class Establo:
-    def __init__(self, propietario: str, raza_propietario: str):
-        self.propietario = propietario
-        self.raza = raza_propietario
-        self.tier = 1
-        self.muebles = []
-        
-    def instalar_mueble(self, nombre_mueble: str):
-        # Permite instalar muebles neutrales o de su propia raza
-        self.muebles.append(nombre_mueble)
-
-class GestorSubastaMonturas:
-    """Coordinador con el Agente de Subastas global."""
-    subastas_activas = []
-
-    @classmethod
-    def publicar_montura(cls, vendedor, montura, precio_inicial):
-        # Integración con el sistema de Escrow del Agente de Economía
-        subasta = {
-            "vendedor": vendedor.nombre,
-            "montura_id": montura.id,
-            "precio": precio_inicial,
-            "tipo": "MONTAURA"
-        }
-        cls.subastas_activas.append(subasta)
-        return True, "Montura publicada en la Subasta Global."
-
-# --- EVENTOS ESPECIALES ---
-def evento_clima_extremo(zona: str):
+def aplicar_evento_clima(montura, zona: str):
     """
-    Los eventos especiales ocurren cuando el mapa cambia de estado.
-    Ejemplo: 'Tormenta de Arena' -> Aumenta fatiga de monturas no adaptadas.
-    'Aurora Boreal' -> Doble velocidad para monturas Míticas.
+    Ajusta el comportamiento de la montura según el clima de la zona.
+    Llamado por el motor del juego.
     """
-    return f"Evento activo en {zona}: Las monturas requieren el doble de comida."
+    evento = EVENTOS_CLIMA.get(zona)
+    if not evento: return None
+    
+    # Lógica simplificada de interacción
+    if "Lluvia de Llama Dorada" in zona:
+        montura.fatiga = max(0, montura.fatiga - 5)
+    return evento

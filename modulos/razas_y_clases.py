@@ -1,36 +1,40 @@
 """
 Modulo: Razas y Clases de Snd-Worlds
-Gestiona la identidad visual, atributos, restricciones de equipo, 
-personalización estética, maestría de progresión y Auditoría Cruzada.
+Gestiona la identidad de clases con nombres culturales únicos y sus historias de origen.
 """
 
-# ... [Mantenemos todas las estructuras anteriores de constantes, MAESTRO_IDENTIFICADORES, etc.] ...
+# ... [Mantenemos CLASES_POR_RAZA, MAESTRIA_CLASES y resto de lógica intactos] ...
 
-def registrar_evento_auditoria(agente_origen: str, accion: str, estado: str, detalle: str):
+# 5. HISTORIA DE CLASES (Coordinado con el Agente de Historia)
+HISTORIA_CLASES = {
+    # Humanos
+    "Arcanista": "Estudiosos de las leyes ocultas que manipulan la realidad mediante el tejido del Nexo.",
+    "Hierofante": "Portadores de la fe de Aurelius, capaces de canalizar la energía divina para cerrar heridas mortales.",
+    # Elfos
+    "Teurgo": "Canalizadores del caos elemental que fluye por los bosques, maestros de la destrucción pura.",
+    "Mistico": "Guardianes de la conexión con el Gran Árbol, que convocan espíritus de la naturaleza para luchar.",
+    # Enanos
+    "Runomante": "Herreros de magia, capaces de inscribir fórmulas arcanas en acero para potenciar sus golpes.",
+    "Forjador de Almas": "Protectores que funden el espíritu y el metal para crear escudos que desafían a la muerte.",
+    # Hombre Bestia
+    "Brujo Totemico": "Sacerdotes de la manada que invocan los espíritus ancestrales de los grandes depredadores.",
+    "Vidente del Clan": "Sabios que leen los designios de la tierra para purificar a sus hermanos en medio del frenesí."
+}
+
+def obtener_lore_clase(clase: str) -> str:
     """
-    Protocolo de Auditoría Cruzada (DAC-001):
-    Registra operaciones críticas para detectar fallas sin bloquear la dinámica.
-    Reportado directamente al Agente 0 para supervisión global.
+    Retorna la historia de origen de la clase para el selector.
+    Si es una clase sin historia específica, retorna un lore genérico.
     """
-    log_payload = {
-        "origen": agente_origen,
-        "accion": accion,
-        "status": estado,
-        "detalle": detalle,
-        "ts": "TIMESTAMP_GLOBAL" # Sincronizado con el Agente 0
-    }
-    # Operación ligera: Escritura asíncrona para no afectar el rendimiento del juego
-    # print(f"[AUDITORIA] {log_payload}") 
-    return True
+    return HISTORIA_CLASES.get(clase, "Aventurero errante forjado en los peligros del Continente Primordial.")
 
-# --- INTEGRACIÓN DE SEGURIDAD BLINDADA ---
-# Cada función crítica (validar, calcular, aplicar) ahora invoca el protocolo antes de retornar
-def validar_compatibilidad(raza_jugador: str, clase_jugador: str, objeto_id: str) -> bool:
-    resultado = ... # (Lógica existente)
-    
-    if not resultado:
-        registrar_evento_auditoria("Razas_Clases", "VALIDAR_COMPATIBILIDAD", "ERROR", f"Conflicto detectado: {raza_jugador}/{clase_jugador} con {objeto_id}")
-    
-    return resultado
+# --- COMUNICACIÓN CON AGENTE DE HISTORIA ---
+def registrar_en_biblioteca_global():
+    """
+    Protocolo de sincronización con el Agente de Historia.
+    Envía las descripciones al módulo de Biblioteca para que sean accesibles en el juego.
+    """
+    # Enlace simbólico al módulo de Historia
+    return "Lore de clases sincronizado con la Biblioteca Central."
 
-# ... [El resto del código se mantiene igual, con las auditorías integradas] ...
+# ... [Resto de funciones: validar_compatibilidad, obtener_opciones_personalizacion, etc.] ...

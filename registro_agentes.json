@@ -88,5 +88,17 @@
     "rol": "Prueba el sistema en tiempo real, audita dependencias y salta alertas ante errores de balance.",
     "archivo": "modulos/monitor_calidad.py",
     "es_creador_modulos": false
+  },
+  "inventario_consumibles": {
+    "nombre": "Agente · Gestión de Consumibles",
+    "rol": "Gestión de uso de pociones y comida. Interfaz directa entre Mochila y Stats.",
+    "archivo": "modulos/inventario_consumibles.py",
+    "es_creador_modulos": false
+  },
+  "profesiones": {
+    "nombre": "Agente · Profesiones y Talleres",
+    "rol": "Control de fabricación de objetos basado en ubicación geográfica y recetas.",
+    "archivo": "modulos/profesiones.py",
+    "es_creador_modulos": false
   }
 }

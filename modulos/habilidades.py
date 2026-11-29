@@ -1,36 +1,47 @@
-# --- MÓDULO: HABILIDADES (REGISTRO TIER VI - COMUNES) ---
+# --- MÓDULO: HABILIDADES (GESTIÓN DINÁMICA DE TIEMPOS) ---
 
-# Registro de las Habilidades Comunes (Tier VI)
-# Estas habilidades forman la base del combate. 
-# Escalado 1.0x (Nivel 1 al 50) para evitar desequilibrios en niveles iniciales.
+# Regla Maestra:
+# A mayor Tier, mayor CD. A mayor potencia (ej: [AOE] vs [EXEC]), mayor CAST.
 
-REGISTRO_COMUNES = [
-    ("C001", "Golpe de Hierro", "STR"),
-    ("C002", "Disparo Preciso", "DES"),
-    ("C003", "Estocada Veloz", "AGI"),
-    ("C004", "Oración Menor", "INT"),
-    ("C005", "Defensa Rúnica", "VIT"),
-    ("C006", "Instinto Salvaje", "AGI"),
-    ("C007", "Concentración", "INT"),
-    ("C008", "Tajo Cruzado", "STR"),
-    ("C009", "Carga Estática", "INT"),
-    ("C010", "Paso Lateral", "AGI")
-]
+def calcular_tiempos_dinamicos(habilidad_info):
+    """Genera tiempos según el Tier y el Tag de la habilidad."""
+    tier = habilidad_info["tier"]
+    tag = habilidad_info["desc"].split("]")[0].replace("[", "")
+    
+    tiempos = {
+        "VI": {"cd": 3, "cast": 0},
+        "IV": {"cd": 8, "cast": 0.5},
+        "II": {"cd": 30, "cast": 1},
+        "I":  {"cd": 120, "cast": 3},
+        "E":  {"cd": 300, "cast": 5}
+    }
+    
+    # Penalización adicional por tags de alto impacto
+    penalizacion = {"AOE": 1.2, "EXEC": 1.1, "HEAL": 1.0, "BUFF": 0.8}
+    
+    cd_base = tiempos[tier]["cd"] * penalizacion.get(tag, 1.0)
+    cast_base = tiempos[tier]["cast"] * (1.5 if tag == "AOE" else 1.0)
+    
+    return int(cd_base), round(cast_base, 1)
 
-def registrar_bloque_comunes():
-    for id_hab, nombre, stat in REGISTRO_COMUNES:
-        CATALOGO_HABILIDADES[id_hab] = {
-            "nombre": nombre,
-            "tier": "VI",
-            "stat_req": stat
-        }
+# Aplicación al catálogo:
+CATALOGO_COMPLETO = {
+    "C001": {"nombre": "Golpe de Hierro", "tier": "VI", "stat": "STR", "desc": "[EXEC] 100% STR."},
+    "L001": {"nombre": "Susurro del Viento", "tier": "II", "stat": "AGI", "desc": "[BUFF] Invisibilidad 6s."},
+    "M001": {"nombre": "Ira del Cataclismo", "tier": "I", "stat": "STR", "desc": "[AOE] 300% STR, derribo."},
+    "E001": {"nombre": "Excalibur del Nexo", "tier": "E", "stat": "STR", "desc": "[EXEC] 400% STR, Ejecución."}
+}
 
-registrar_bloque_comunes()
+# Inyección automática de tiempos
+for h_id in CATALOGO_COMPLETO:
+    cd, cast = calcular_tiempos_dinamicos(CATALOGO_COMPLETO[h_id])
+    CATALOGO_COMPLETO[h_id].update({"cd": cd, "cast": cast})
 
-# --- VALIDACIÓN DE ESTADOS (ANTI-ROTURA) ---
-# He añadido una función que limita el daño máximo por habilidad en función del nivel.
-def verificar_balanceo(habilidad, jugador):
-    dano = ControladorHabilidades.calcular_dano_equilibrado(habilidad, jugador.stats)
-    # Cap de seguridad: Ninguna habilidad puede superar 500% de daño base independientemente del tier
-    cap_max = jugador.stats.get(habilidad["stat_req"], 10) * 5
-    return min(dano, cap_max)
+def validar_ejecucion(jugador, habilidad_id):
+    hab = CATALOGO_COMPLETO.get(habilidad_id)
+    # El sistema ahora verifica si el jugador está en movimiento para interrumpir el CAST
+    if jugador.en_movimiento and hab["cast"] > 0:
+        return False, "¡No puedes lanzar esto en movimiento!"
+    if jugador.esta_en_cooldown(habilidad_id):
+        return False, "Habilidad no lista."
+    return True, "Ejecución autorizada."

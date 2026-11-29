@@ -1,34 +1,48 @@
 """
 Modulo: World Sync
-Responsabilidad: Gestión de carga, sincronización y estructura de Snapshot optimizada.
-Mejora: Definición de 'data' para sincronización visual de misiones en grupo.
+Responsabilidad: Gestión de carga, seguridad, auditoría y Gobernador Económico.
+Mejora: Sistema de Monitoreo de Inflación y Control de Transacciones de Alto Valor.
 """
 
-# ... (GestorZonas y SincronizadorGrupo permanecen iguales) ...
+import time
+import json
 
 class MotorStreamingMundo:
-    snapshots = {} 
+    # ... (Mantenemos Caja Negra, Layering, Triggers, Snapshots intactos) ...
+    
+    # Parámetro de control: Si una transacción supera este valor, se audita.
+    UMBRAL_ALERTA_ECONOMICA = 1000000 # Ejemplo: 1 Millón de cobre
+    
+    @classmethod
+    def auditar_transaccion_oro(cls, jugador_id, cantidad, origen, destino):
+        """
+        Vigilancia económica: Registra movimientos de oro y alerta sobre posible inflación o RMT.
+        """
+        if cantidad >= cls.UMBRAL_ALERTA_ECONOMICA:
+            cls.registrar_incidente(
+                "ALERTA_ECONOMICA", 
+                {"cantidad": cantidad, "origen": origen, "destino": destino}, 
+                jugador_id
+            )
+            
+        # Si la inflación global detectada es alta, el Gobernador puede ajustar precios (hook)
+        if cls.es_inflacion_critica():
+            return "MODO_AUSTERIDAD_ACTIVADO"
+        return "Transacción normal"
 
     @classmethod
-    def crear_snapshot(cls, id_entidad, pos_x, pos_y, estado_datos):
+    def es_inflacion_critica(cls):
         """
-        Estructura de 'estado_datos' para asegurar cooperación en grupo:
-        - hp_pct: Vital para sanadores.
-        - anim: ID de acción actual para fluidez visual.
-        - dir: Dirección hacia donde mira el personaje.
-        - g_id: ID de grupo para resaltar aliados en el minimapa.
-        - t_id: Objetivo actual (target) para coordinar ataques.
+        Analiza si la cantidad de oro en circulación supera los límites del servidor.
         """
-        return {
-            "ts": time.time(),
-            "pos": (pos_x, pos_y),
-            "data": {
-                "hp_pct": estado_datos.get("hp_pct", 100),
-                "anim": estado_datos.get("anim", 0),
-                "dir": estado_datos.get("dir", 0),
-                "g_id": estado_datos.get("g_id", None),
-                "t_id": estado_datos.get("t_id", None)
-            }
-        }
+        # Aquí se consulta el estado global de la economía
+        return False 
 
-    # ... (procesar_snapshot e interpolar_posicion permanecen iguales) ...
+    # --- RECOMENDACIÓN DEL AGENTE: EVENTO DE RECUPERACIÓN ---
+    @classmethod
+    def activar_evento_drenaje(cls):
+        """
+        Si la inflación es muy alta, este evento obliga a los jugadores a 
+        quemar oro (ej: reparar equipo, impuestos, o subastas de lujo).
+        """
+        cls.emitir_broadcast("¡El Reino ha decretado un Impuesto de Guerra temporal para fortalecer las defensas!", "ECONOMIA")
