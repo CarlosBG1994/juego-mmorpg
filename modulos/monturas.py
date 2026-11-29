@@ -1,68 +1,48 @@
 """
 Modulo: Monturas de Snd-Worlds
-Gestiona el transporte, establos, entrenamiento y economía de mantenimiento.
+Gestiona el transporte, establos, subastas y mobiliario especializado.
 """
 
-# --- CATÁLOGO DE MEJORAS Y MUEBLES PARA ESTABLOS ---
-TIENDAS_Y_MUEBLES = {
-    "Comida": {
-        "Pasto Común": {"coste": 100, "efecto": 20},
-        "Manzana Dorada": {"coste": 1000, "efecto": 60},
-        "Ambrosía": {"coste": 5000, "efecto": 100}
-    },
-    "Mobiliario": {
-        "Pesebre de Madera": {"tier": 1, "precio": 1000, "bonus": 0.05},
-        "Establo de Piedra": {"tier": 2, "precio": 5000, "bonus": 0.10},
-        "Establo de Lujo Rúnico": {"tier": 3, "precio": 20000, "bonus": 0.25}
-    }
+# --- MOBILIARIO ESPECIALIZADO POR RAZA ---
+MOBILIARIO_RACIAL = {
+    "Humano": {"nombre": "Pesebre de Roble Real", "bonus": 0.07, "precio": 1500},
+    "Elfo": {"nombre": "Cuna de Cristal Élfico", "bonus": 0.10, "precio": 3000},
+    "Enano": {"nombre": "Forja de Descanso Rúnico", "bonus": 0.08, "precio": 2500},
+    "Hombre Bestia": {"nombre": "Tótem de Piel de Bestia", "bonus": 0.06, "precio": 1200}
 }
 
 class Establo:
-    def __init__(self, propietario: str):
+    def __init__(self, propietario: str, raza_propietario: str):
         self.propietario = propietario
-        self.tier = 1  # Tiers 1 al 3
+        self.raza = raza_propietario
+        self.tier = 1
         self.muebles = []
-        self.monturas_alojadas = []
-
-    def mejorar_tier(self, precio: int):
-        if self.tier < 3:
-            self.tier += 1
-            return True, f"Establo mejorado a Tier {self.tier}."
-        return False, "Máximo nivel alcanzado."
-
-    def obtener_bonus_recuperacion(self):
-        # Bonus por tier y muebles
-        bonus_muebles = sum([m.get("bonus", 0) for m in self.muebles])
-        return (self.tier * 0.1) + bonus_muebles
-
-class Montura:
-    def __init__(self, id_montura: str, nombre: str, velocidad: float, bono_carga: int, 
-                 precio: int, rareza: str = "Común", raza_req: str = None, aspecto: dict = None):
-        self.id = id_montura
-        self.nombre = nombre
-        self.velocidad = velocidad
-        self.bono_carga = bono_carga
-        self.precio = precio
-        self.rareza = rareza
-        self.raza_req = raza_req
-        self.aspecto = aspecto or {"modelo_3d": "default.fbx"}
         
-        self.fatiga = 0
-        self.nivel_maestria = 1
-        
-    def aplicar_reposo(self, bonus_establo: float):
-        """Reduce fatiga basado en la calidad del establo."""
-        reduccion = 30 + (30 * bonus_establo)
-        self.fatiga = max(0, self.fatiga - int(reduccion))
+    def instalar_mueble(self, nombre_mueble: str):
+        # Permite instalar muebles neutrales o de su propia raza
+        self.muebles.append(nombre_mueble)
 
-    def alimentar(self, tipo_comida: str):
-        efecto = TIENDAS_Y_MUEBLES["Comida"].get(tipo_comida, {}).get("efecto", 0)
-        self.fatiga = max(0, self.fatiga - efecto)
-        return f"Alimentado con {tipo_comida}. Fatiga actual: {self.fatiga}"
+class GestorSubastaMonturas:
+    """Coordinador con el Agente de Subastas global."""
+    subastas_activas = []
 
-# --- GESTIÓN DE TIENDA ---
-def comprar_montura(jugador, id_montura: str):
-    montura = next((m for m in CATALOGO_MONTURAS if m.id == id_montura), None)
-    if montura and jugador.mochila.billetera.retirar_cobre(montura.precio):
-        return True, "Montura adquirida."
-    return False, "Fondos insuficientes o montura no encontrada."
+    @classmethod
+    def publicar_montura(cls, vendedor, montura, precio_inicial):
+        # Integración con el sistema de Escrow del Agente de Economía
+        subasta = {
+            "vendedor": vendedor.nombre,
+            "montura_id": montura.id,
+            "precio": precio_inicial,
+            "tipo": "MONTAURA"
+        }
+        cls.subastas_activas.append(subasta)
+        return True, "Montura publicada en la Subasta Global."
+
+# --- EVENTOS ESPECIALES ---
+def evento_clima_extremo(zona: str):
+    """
+    Los eventos especiales ocurren cuando el mapa cambia de estado.
+    Ejemplo: 'Tormenta de Arena' -> Aumenta fatiga de monturas no adaptadas.
+    'Aurora Boreal' -> Doble velocidad para monturas Míticas.
+    """
+    return f"Evento activo en {zona}: Las monturas requieren el doble de comida."

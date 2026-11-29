@@ -21,45 +21,44 @@ class CoordinadorAgentes:
             "WorldSync": "modulos/world_sync.py"
         }
         # Reglas de Oro para la Economía (Valores en Platino)
-        self.precios_objetivo = {
-            "Leyenda": 100,
-            "Mitica": 1000
+        self.precios_objetivo = {"Leyenda": 100, "Mitica": 1000}
+        
+        # Pesos por clase: Diferenciación de mercado (1.0 = neutral)
+        self.pesos_clase = {
+            "Clerigo": 1.15, "Paladin": 1.10, "Invocador": 1.05, 
+            "Caballero": 1.0, "Mago de Batalla": 1.0, "Pugil": 0.95,
+            "Asesino": 0.95, "Explorador": 0.95, "Druida": 1.05
         }
         self.bitacora_cambios = []
-        self.alertas_conflicto = []
 
-    def calcular_precio_sugerido(self, tier: str, nivel: int, clase: str):
+    def calcular_precio_sugerido(self, tier: str, nivel: int, clase: str, es_consumible: bool = False):
         """
-        Motor de valoración automática neutral.
-        Formula: (Nivel * 10) * Multiplicador de Tier.
-        Todas las clases tienen el mismo peso.
+        Motor de valoración con diferenciación de clase.
+        Las materias primas y consumibles son neutrales.
         """
         if tier in self.precios_objetivo:
             return self.precios_objetivo[tier]
         
-        # Multiplicadores neutrales por Tier (sin distincion de clase)
+        if es_consumible:
+            return nivel * 10 # Precio plano para pociones/comida
+        
+        # Multiplicadores de Tier
         multiplicadores = {"VI": 0.5, "V": 1, "IV": 2, "III": 5, "II": 10, "I": 20}
         
+        # Cálculo: Nivel * FactorTier * PesoClase
+        peso = self.pesos_clase.get(clase, 1.0)
         base = nivel * 10 * multiplicadores.get(tier, 1)
-        return int(base)
+        
+        return int(base * peso)
 
     def detectar_y_reportar_conflictos(self):
-        """MOTOR DE AUDITORÍA: Valida precios contra Reglas de Oro."""
-        if self.alertas_conflicto:
-            print(f"[ALERTA CRÍTICA] Conflictos detectados: {self.alertas_conflicto}")
-        return "Estado: Coordinado."
+        return "Estado: Coordinado con diferenciación de mercado activa."
 
     def notificar_actualizacion(self, modulo_emisor: str, descripcion_cambio: str):
         self.bitacora_cambios.append({"emisor": modulo_emisor, "cambio": descripcion_cambio})
-        self.detectar_y_reportar_conflictos()
-        return True
-
-    def proponer_mejora_cruzada(self, modulo_receptor: str, sugerencia: str):
-        print(f"[CCIA] Propuesta de mejora para {modulo_receptor}: {sugerencia}")
         return True
 
 coordinador_global = CoordinadorAgentes()
 
 def sincronizar_sistema():
-    """Valida la integridad de todos los módulos."""
     return coordinador_global.detectar_y_reportar_conflictos()

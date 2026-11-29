@@ -1,48 +1,51 @@
 """
 Modulo: Historia y Lore de Snd-Worlds
-Contiene toda la cronica, reinos, estatuas, misiones y el sistema de Fragmentos de Memoria.
+Gestion de Facciones, Registro de Habilidades de Alto Tier, Biblioteca y Dialogos.
 """
 
-# ... [MANTENEMOS TODO EL CONTENIDO PREVIO: LORE_INTRODUCCION, CINEMATICA, HISTORIA_RAZAS, etc.] ...
+# --- 1. SISTEMA DE FACCIONES POR REINO (Base para Misiones) ---
+# Cada facción tiene su propia agenda y misiones asociadas.
+FACCIONES_MUNDO = {
+    "Reino Humano": {"nombre": "Orden de la Llama Dorada", "ideologia": "Preservación del orden y reconstrucción."},
+    "Reino Elfo": {"nombre": "Círculo de la Savia Eterna", "ideologia": "Restauración del ecosistema arcano."},
+    "Reino Enano": {"nombre": "Gremio de la Forja Rúnica", "ideologia": "Ingeniería avanzada y estudio de ruinas."},
+    "Reino Hombre Bestia": {"nombre": "Clan de la Garra Ancestral", "ideologia": "Supervivencia del más fuerte y memoria tribal."},
+    "Imperio Dracónico": {"nombre": "Sindicato de Escamas Primordiales", "ideologia": "Custodia de los secretos del Fuego."}
+}
 
-# --- NUEVO: SISTEMA DE MISIONES OCULTAS Y FRAGMENTOS DE MEMORIA ---
-# Este sistema permite que el Agente de Misiones cree misiones ocultas 
-# basadas en el conocimiento acumulado del jugador.
+# --- 2. COORDINACIÓN HABILIDADES LEGENDARIAS/MÍSTICAS (Enlace con Agente de Habilidades) ---
+# Se define cuándo y cómo el Agente de Misiones debe disparar estas misiones.
+CATALOGO_HABILIDADES_TOP = {
+    "L001": {"nombre": "Excalibur del Nexo", "tier": "Leyenda", "mision_asociada": "MP_HUM_99", "requisito": "Reputación 100 con Orden de la Llama"},
+    "M001": {"nombre": "Ira del Cataclismo", "tier": "Mítica", "mision_asociada": "OCULTA_01", "requisito": "Fragmento F_001 + F_002"}
+}
 
-MEMORIA_MUNDIAL = {
-    "FRAGMENTOS": {
-        "F_001": {"nombre": "Ceniza de Malakor’zeth", "origen": "Zona 86-100", "pista": "El eco de un rey caído."},
-        "F_002": {"nombre": "Diario de Bramir", "origen": "Ruinas Zona 46-60", "pista": "La forja recuerda su último golpe."},
-        "F_003": {"nombre": "Susurro de Thalor’en", "origen": "Árbol de la Aurora", "pista": "La savia revela lo que el viento calla."},
-        "F_004": {"nombre": "Garra de Kaelen", "origen": "Claro Ancestral", "pista": "El instinto guía al guerrero hacia la verdad."},
-        "F_005": {"nombre": "Sello de Aurelius", "origen": "Corona de Luz", "pista": "La justicia es el sello que sella el abismo."}
-    },
-    "MISIONES_OCULTAS": {
-        "OCULTA_01": {
-            "titulo": "La Verdad del Cataclismo",
-            "requisito_fragmentos": ["F_001", "F_002"],
-            "descripcion": "Al unir la ceniza de Malakor con el diario de Bramir, una visión revela que el Cataclismo no fue accidental, sino un sacrificio orquestado.",
-            "recompensa": "Habilidad Legendaria 'Ecos del Pasado'"
-        },
-        "OCULTA_02": {
-            "titulo": "El Heredero de los Héroes",
-            "requisito_fragmentos": ["F_003", "F_004", "F_005"],
-            "descripcion": "Las tres estatuas responden al unísono. El jugador debe viajar al Umbral del Nexo para reclamar el título de Guardián.",
-            "recompensa": "Título Único 'Custodio del Nexum'"
-        }
+# --- 3. SISTEMA DE BIBLIOTECA (Lore Desbloqueable) ---
+# Los jugadores obtienen fragmentos de historia al realizar misiones o explorar.
+BIBLIOTECA_CENTRAL = {
+    "B_001": {"titulo": "La Era Antes del Desgarro", "contenido": "Relato sobre la unificación de los continentes."},
+    "B_002": {"titulo": "Biografía de Malakor’zeth", "contenido": "Detalles sobre la corrupción del soberano abisal."},
+    "B_003": {"titulo": "Manual de Forja Rúnica", "contenido": "Secretos de Bramir Peñahonda para los enanos."}
+}
+
+# --- 4. SISTEMA DE DIÁLOGOS DINÁMICOS ---
+# El Agente de Misiones consulta esto para decidir qué dirá el NPC basado en el reino.
+DIALOGOS_NPC = {
+    "Guardia": {
+        "Humano": "Por Aurelius, mantén el acero afilado. Corona de Luz no caerá dos veces.",
+        "Elfo": "La savia fluye con inquietud. Los Xylaroth dejaron huellas que no desaparecen.",
+        "Enano": "Menos charla, más martilleo. La piedra recuerda lo que el olvido pretende enterrar.",
+        "Bestia": "El olfato no engaña. Algo antiguo despierta en las ruinas."
     }
 }
 
-# --- COORDINACIÓN FINAL CON AGENTE DE MISIONES ---
-def verificar_desbloqueo_oculto(jugador_fragmentos: list):
-    """
-    Función que el Agente de Misiones llama para ver si un jugador 
-    ha reunido los requisitos para activar una misión oculta.
-    """
-    disponibles = []
-    for id_oculta, datos in MEMORIA_MUNDIAL["MISIONES_OCULTAS"].items():
-        if all(f in jugador_fragmentos for f in datos["requisito_fragmentos"]):
-            disponibles.append(id_oculta)
-    return disponibles
+# --- FUNCIONES DE COORDINACIÓN (Para los otros Agentes) ---
+def obtener_mision_de_habilidad(hab_id: str):
+    """Llamado por el Agente de Habilidades para saber qué misión libera X poder."""
+    return CATALOGO_HABILIDADES_TOP.get(hab_id, {}).get("mision_asociada")
 
-# ... [MANTENEMOS EL RESTO DE FUNCIONES DE CONSULTA] ...
+def consultar_biblioteca(fragmento_id: str):
+    """Llamado por el sistema de inventario/menú al leer un libro."""
+    return BIBLIOTECA_CENTRAL.get(fragmento_id, "Texto ilegible...")
+
+# ... [MANTENEMOS TODO LO PREVIO: CINEMÁTICA, HISTORIA_RAZAS, CRÓNICA, ETC.] ...

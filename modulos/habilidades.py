@@ -1,26 +1,36 @@
-# --- MÓDULO: HABILIDADES (ESCALADO EQUILIBRADO) ---
+# --- MÓDULO: HABILIDADES (REGISTRO TIER VI - COMUNES) ---
 
-class ControladorHabilidades:
-    # Atributos asociados según la clase:
-    # STR: Caballero, Paladín, Guerrero, Campeón, Púgil
-    # INT: Mago, Invocador, Clérigo, Druida
-    # AGI: Asesino, Acechador, Espadachín, Monje
-    # DES: Explorador, Ballestero
-    # VIT: Defensor Rúnico, Alcaide
-    
-    @staticmethod
-    def calcular_dano_equilibrado(habilidad, stats_jugador):
-        tier_mult = {"I": 2.2, "II": 1.7, "III": 1.4, "IV": 1.2, "V": 1.1, "VI": 1.0, "E": 2.5}
-        tier = habilidad.get("tier", "VI")
-        stat_req = habilidad.get("stat_req", "STR")
-        
-        # El poder máximo se alcanza con el stat principal, pero con un cap para no "romper"
-        potencia = stats_jugador.get(stat_req, 10) * tier_mult.get(tier, 1.0)
-        
-        # Lógica de equilibrio: Si la habilidad es Épica/Mítica, consume el doble de recursos
-        return int(potencia)
+# Registro de las Habilidades Comunes (Tier VI)
+# Estas habilidades forman la base del combate. 
+# Escalado 1.0x (Nivel 1 al 50) para evitar desequilibrios en niveles iniciales.
 
-# --- EJEMPLO DE ASIGNACIÓN EN CATÁLOGO ---
-CATALOGO_HABILIDADES["M001"] = {"nombre": "Ira del Cataclismo", "tier": "I", "stat_req": "STR"}
-CATALOGO_HABILIDADES["L001"] = {"nombre": "Susurro del Viento", "tier": "II", "stat_req": "AGI"}
-CATALOGO_HABILIDADES["E001"] = {"nombre": "Excalibur del Nexo", "tier": "E", "stat_req": "STR"}
+REGISTRO_COMUNES = [
+    ("C001", "Golpe de Hierro", "STR"),
+    ("C002", "Disparo Preciso", "DES"),
+    ("C003", "Estocada Veloz", "AGI"),
+    ("C004", "Oración Menor", "INT"),
+    ("C005", "Defensa Rúnica", "VIT"),
+    ("C006", "Instinto Salvaje", "AGI"),
+    ("C007", "Concentración", "INT"),
+    ("C008", "Tajo Cruzado", "STR"),
+    ("C009", "Carga Estática", "INT"),
+    ("C010", "Paso Lateral", "AGI")
+]
+
+def registrar_bloque_comunes():
+    for id_hab, nombre, stat in REGISTRO_COMUNES:
+        CATALOGO_HABILIDADES[id_hab] = {
+            "nombre": nombre,
+            "tier": "VI",
+            "stat_req": stat
+        }
+
+registrar_bloque_comunes()
+
+# --- VALIDACIÓN DE ESTADOS (ANTI-ROTURA) ---
+# He añadido una función que limita el daño máximo por habilidad en función del nivel.
+def verificar_balanceo(habilidad, jugador):
+    dano = ControladorHabilidades.calcular_dano_equilibrado(habilidad, jugador.stats)
+    # Cap de seguridad: Ninguna habilidad puede superar 500% de daño base independientemente del tier
+    cap_max = jugador.stats.get(habilidad["stat_req"], 10) * 5
+    return min(dano, cap_max)

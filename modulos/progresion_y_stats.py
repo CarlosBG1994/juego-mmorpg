@@ -1,75 +1,71 @@
 """
 Modulo: Progresion y Estadisticas de Snd-Worlds
-Actualización: Curva dinámica de XP y control de Ascensión de Continentes.
+Reglas:
+- Ascensión Global: Un continente solo se abre si ha sido descubierto.
+- Curva XP 30%: Progresión lenta enfocada en exploración.
+- XP Dinámica: El nivel del enemigo dicta la recompensa.
+- Sistema Anti-Roto: Rendimiento decreciente en estadísticas.
 """
 
 from modulos.integrador import EventBus 
 
-CONTINENTES_Y_LIMITES = {
-    "Continente Primordial": 100,
-    "Archipielago de los Vientos": 150,
-    "Continente Abisal de los Demonios": 200,
-    "Continente Celestial de los Angeles": 250,
-    "Nucleo Central de Comercio y Nexo Global": 300
-}
-
-COSTE_REESPECIALIZACION_PLATINO = 100
+# Límite global del servidor. Se debe actualizar desde el Agente de Mundo.
+LIMITE_NIVEL_GLOBAL = 100 
 
 class PersonajeProgresion:
-    def __init__(self, nombre: str, raza: str, clase: str, subforma: str = None):
-        # ... (Mantengo init original para no romper nada)
+    def __init__(self, nombre: str, raza: str, clase: str):
         self.nombre = nombre
-        self.raza = raza
-        self.clase = clase
         self.nivel = 1
         self.experiencia = 0
         self.experiencia_siguiente = 100
-        self.hp_max = 100
-        self.puntos_libres = 0
         self.stats = {"STR": 10, "INT": 10, "AGI": 10, "VIT": 10, "LUK": 10, "DES": 10}
-        self.continente_actual = "Continente Primordial"
-        self.bloqueo_ascension = False # Nueva bandera para el sistema de hitos
+        self.puntos_libres = 0
+
+    def calcular_xp_enemigo(self, nivel_enemigo: int):
+        """La XP depende de la diferencia entre el jugador y el enemigo."""
+        base_xp = 50
+        diferencia = nivel_enemigo - self.nivel
+        # Si el enemigo es mucho más fuerte, da bonificación. Si es débil, da menos.
+        multiplicador = 1.0 + (diferencia * 0.1)
+        return int(base_xp * max(0.1, multiplicador))
 
     def ganar_experiencia(self, cantidad: int):
-        # Si el jugador llegó al límite del continente, no sube más hasta ascender
-        if self.bloqueo_ascension: return 0
+        if self.nivel >= LIMITE_NIVEL_GLOBAL: return False 
         
         self.experiencia += cantidad
-        EventBus.emit("XP_UPDATE", {"jugador": self.nombre, "xp_actual": self.experiencia, "xp_requerida": self.experiencia_siguiente})
-        
         while self.experiencia >= self.experiencia_siguiente:
             self.experiencia -= self.experiencia_siguiente
             self.subir_nivel()
+        return True
 
     def subir_nivel(self):
-        limite_actual = CONTINENTES_Y_LIMITES.get(self.continente_actual, 100)
-        
-        if self.nivel >= limite_actual:
-            self.bloqueo_ascension = True
-            return # El jugador debe realizar la misión de ascensión
+        if self.nivel < LIMITE_NIVEL_GLOBAL:
+            self.nivel += 1
+            self.puntos_libres += 5
+            # Curva de dificultad del 30%
+            self.experiencia_siguiente = int(self.experiencia_siguiente * 1.30)
+            EventBus.emit("LEVEL_UP", {"jugador": self.nombre, "nivel": self.nivel})
 
-        self.nivel += 1
-        self.puntos_libres += 5 
-        self.hp_max += 10 
-        
-        # Mejora: Curva dinámica (más difícil en niveles altos)
-        factor_esfuerzo = 1.15 if self.nivel < 100 else 1.20
-        self.experiencia_siguiente = int(self.experiencia_siguiente * factor_esfuerzo)
-        
-        EventBus.emit("LEVEL_UP", {"jugador": self.nombre, "nuevo_nivel": self.nivel})
-
-    def ascender_continente(self, nuevo_continente: str):
-        """Permite desbloquear el siguiente límite de nivel."""
-        if nuevo_continente in CONTINENTES_Y_LIMITES:
-            self.continente_actual = nuevo_continente
-            self.bloqueo_ascension = False
-            return True
-        return False
-
-    # ... (Resto de métodos permanecen intactos)
     def asignar_puntos(self, estadistica: str, cantidad: int):
-        if estadistica.upper() in self.stats and 0 < cantidad <= self.puntos_libres:
-            self.stats[estadistica.upper()] += cantidad
-            self.puntos_libres -= cantidad
-            return True, "Puntos asignados."
-        return False, "Error en asignación."
+        est = estadistica.upper()
+        # --- SISTEMA ANTI-ROTO: RENDIMIENTO DECRECIENTE ---
+        # Si una stat ya es el doble que el promedio, requiere 2 puntos en lugar de 1
+        promedio = sum(self.stats.values()) / 6
+        if self.stats[est] > (promedio * 1.5):
+            coste_real = cantidad * 2
+        else:
+            coste_real = cantidad
+            
+        if self.puntos_libres >= coste_real:
+            self.stats[est] += cantidad
+            self.puntos_libres -= coste_real
+            return True, "Puntos asignados con ajuste de maestría."
+        return False, "Fondos de puntos insuficientes."
+
+    def usar_pergamino_reespecializacion(self, tiene_pergamino: bool, billetera: object):
+        # Mantenemos el coste de 100 Platino fijo
+        if tiene_pergamino and billetera.retirar_cobre(100_000_000_00, "Reseteo"):
+            self.stats = {k: 10 for k in self.stats}
+            self.puntos_libres = ((self.nivel - 1) * 5)
+            return True, "Stats reseteadas."
+        return False, "Operación fallida."
