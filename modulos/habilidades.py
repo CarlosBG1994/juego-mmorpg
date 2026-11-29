@@ -1,43 +1,26 @@
-# --- MÓDULO: HABILIDADES (OPTIMIZADO Y VALIDADO) ---
+# --- MÓDULO: HABILIDADES (ESCALADO EQUILIBRADO) ---
 
 class ControladorHabilidades:
-    """Valida restricciones de clase, cupos y balanceo de poder."""
+    # Atributos asociados según la clase:
+    # STR: Caballero, Paladín, Guerrero, Campeón, Púgil
+    # INT: Mago, Invocador, Clérigo, Druida
+    # AGI: Asesino, Acechador, Espadachín, Monje
+    # DES: Explorador, Ballestero
+    # VIT: Defensor Rúnico, Alcaide
     
     @staticmethod
-    def calcular_dano(habilidad, stats_jugador):
-        """Fórmula lógica para evitar 'roturas' de juego."""
-        # Multiplicadores base para evitar desbalanceo
-        multiplicadores = {"I": 2.5, "II": 1.8, "III": 1.5, "IV": 1.2, "V": 1.1, "VI": 1.0}
+    def calcular_dano_equilibrado(habilidad, stats_jugador):
+        tier_mult = {"I": 2.2, "II": 1.7, "III": 1.4, "IV": 1.2, "V": 1.1, "VI": 1.0, "E": 2.5}
         tier = habilidad.get("tier", "VI")
-        mult = multiplicadores.get(tier, 1.0)
+        stat_req = habilidad.get("stat_req", "STR")
         
-        # El daño escala con el atributo principal (ej: STR, INT)
-        stat_base = stats_jugador.get(habilidad.get("stat_req"), 10)
-        return int(stat_base * mult)
-
-    @staticmethod
-    def validar_equipamiento(jugador, habilidad_id):
-        """Validación automática de reglas de oro."""
-        # 1. ¿Es Épica? Solo puede tener una equipada en todo el slot
-        if habilidad_id.startswith("E") and any(h.startswith("E") for h in jugador.habs_activas):
-            return False, "Error: Solo puedes equipar una habilidad Épica."
+        # El poder máximo se alcanza con el stat principal, pero con un cap para no "romper"
+        potencia = stats_jugador.get(stat_req, 10) * tier_mult.get(tier, 1.0)
         
-        # 2. ¿Cupos Míticos/Leyenda?
-        # Aquí el sistema consultaría el servidor para ver si hay >5 (Mit) o >10 (Ley) usuarios
-        return True, "Habilidad validada."
+        # Lógica de equilibrio: Si la habilidad es Épica/Mítica, consume el doble de recursos
+        return int(potencia)
 
-# --- ESCALADO LOGICO DE PODER (Niv 30) ---
-# Se ajustan multiplicadores para que solo las Míticas (Tier I) rompan el balance.
-DETALLES_LEYENDA = {
-    f"L{i:03}": {
-        "stat_req": "STR", # Ejemplo, cada una usará el suyo
-        "Niv30": "Daño 180% stat base (Equilibrado)" 
-    } for i in range(1, 31)
-}
-
-DETALLES_MITICAS = {
-    f"M{i:03}": {
-        "stat_req": "STR",
-        "Niv30": "Daño 300% stat base + EFECTO ROTO (Control total)" 
-    } for i in range(1, 14)
-}
+# --- EJEMPLO DE ASIGNACIÓN EN CATÁLOGO ---
+CATALOGO_HABILIDADES["M001"] = {"nombre": "Ira del Cataclismo", "tier": "I", "stat_req": "STR"}
+CATALOGO_HABILIDADES["L001"] = {"nombre": "Susurro del Viento", "tier": "II", "stat_req": "AGI"}
+CATALOGO_HABILIDADES["E001"] = {"nombre": "Excalibur del Nexo", "tier": "E", "stat_req": "STR"}

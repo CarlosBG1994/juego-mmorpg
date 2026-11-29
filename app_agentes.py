@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import socketserver
 import time
 import urllib.error
@@ -641,8 +642,21 @@ class ManejadorWeb(http.server.BaseHTTPRequestHandler):
     pass
 
 
+class ServidorAgentes(socketserver.ThreadingTCPServer):
+  allow_reuse_address = True
+
+
+def puerto_en_uso(host: str, puerto: int) -> bool:
+  with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+    sock.settimeout(0.2)
+    return sock.connect_ex((host, puerto)) == 0
+
+
 if __name__ == "__main__":
   puerto = int(os.environ.get("PORT", "9567"))
-  with socketserver.ThreadingTCPServer(("0.0.0.0", puerto), ManejadorWeb) as httpd:
-    print(f"Web de agentes de Snd-Worlds lista en http://localhost:{puerto}")
-    httpd.serve_forever()
+  if puerto_en_uso("127.0.0.1", puerto):
+    print(f"Web de agentes de Snd-Worlds ya activa en http://localhost:{puerto}")
+  else:
+    with ServidorAgentes(("0.0.0.0", puerto), ManejadorWeb) as httpd:
+      print(f"Web de agentes de Snd-Worlds lista en http://localhost:{puerto}")
+      httpd.serve_forever()

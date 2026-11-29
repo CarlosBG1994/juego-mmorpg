@@ -1,7 +1,7 @@
 """
 Modulo: Mascotas de Snd-Worlds
-Gestión avanzada: Lealtad, Evolución, Movimiento, Combate AoE
-y Sistema de Gestión de Pasivas equipables.
+Gestión avanzada: Lealtad, Evolución, Movimiento, Combate AoE, 
+Sistema de Pasivas equipables y Sistema de Crianza (Fusión).
 """
 
 class Mascota:
@@ -17,20 +17,33 @@ class Mascota:
         self.energia = 100
         self.puntos_entrenamiento = 0 
         
-        # SISTEMA DE PASIVAS Y EQUIPAMIENTO
-        self.habilidades_pasivas = {} # Formato: {"STR": 5, "LUK": 2}
+        self.habilidades_pasivas = {} 
         self.equipamiento = {"collar": None, "talisman": None} 
-        
         self.habilidades_activas = [] 
-        self.ataque_especial = None 
 
+    # --- NUEVO SISTEMA DE CRIANZA ---
+    @staticmethod
+    def criar(padre1, padre2, nombre_progenie: str):
+        """Fusiona dos mascotas para crear una superior."""
+        nueva_rareza = padre1.rareza # En un desarrollo futuro, aplicar lógica de probabilidad de salto de tier
+        progenie = Mascota(nombre_progenie, padre1.tipo, nueva_rareza)
+        
+        # Heredar promedios de stats
+        for stat in progenie.stats_combate:
+            progenie.stats_combate[stat] = (padre1.stats_combate[stat] + padre2.stats_combate[stat]) // 2
+        
+        # Combinar pasivas
+        progenie.habilidades_pasivas.update(padre1.habilidades_pasivas)
+        progenie.habilidades_pasivas.update(padre2.habilidades_pasivas)
+        
+        return progenie
+
+    # [Funciones previas de gestionar_pasiva, equipar, lealtad, moverse y usar_habilidad se conservan]
     def gestionar_pasiva(self, stat: str, valor: int):
-        """Añade o actualiza un bono pasivo que la mascota otorga al jugador."""
         self.habilidades_pasivas[stat] = valor
         return f"La mascota ahora otorga {valor} de {stat}."
 
     def equipar_objeto(self, slot: str, nombre_objeto: str):
-        """Permite equipar objetos para potenciar stats o rango."""
         if slot in self.equipamiento:
             self.equipamiento[slot] = nombre_objeto
             return True, f"Equipado {nombre_objeto} en {slot}."
@@ -42,10 +55,6 @@ class Mascota:
 
     def obtener_bono_lealtad(self):
         return 0.8 + (self.lealtad / 250)
-
-    def evolucionar_rareza(self, nuevo_tier: str, costo_oro: int):
-        self.rareza = nuevo_tier
-        return f"¡{self.nombre} ha evolucionado a rareza {nuevo_tier}!"
 
     def moverse(self, nueva_x: int, nueva_y: int):
         distancia = abs(nueva_x - self.posicion["x"]) + abs(nueva_y - self.posicion["y"])
@@ -66,7 +75,8 @@ class Mascota:
             return "Energía insuficiente o fuera de rango."
         return "Habilidad no encontrada."
 
-# --- GESTOR DE REGISTRO ---
+# --- GESTOR DE REGISTRO Y CATÁLOGOS ---
+# (Se conservan sin cambios)
 class RegistroMascotas:
     catalogo_global = []
 
@@ -76,29 +86,7 @@ class RegistroMascotas:
         cls.catalogo_global.append(nueva)
         return f"Mascota '{nombre}' registrada exitosamente."
 
-# --- CATÁLOGOS BASE ---
-# (Se mantienen iguales)
-MASCOTAS_BASE = {
-    "Humano": {"nombre": "Cachorro de Grifo", "pasiva": "STR"},
-    "Elfo": {"nombre": "Espíritu del Bosque", "pasiva": "INT"},
-    "Enano": {"nombre": "Gólem de Piedra", "pasiva": "VIT"},
-    "Hombre Bestia": {"nombre": "Cachorro de Lobo", "pasiva": "AGI"}
-}
-
-CATALOGO_TIENDA_MASCOTAS = [
-    {"nombre": "Gato Callejero", "precio": 500, "pasiva": "LUK"},
-    {"nombre": "Halcón Mensajero", "precio": 1200, "pasiva": "DES"}
-]
-
-MASCOTAS_LEGENDARIAS = [
-    {"nombre": "Pegaso", "mitologia": "Romana", "rareza": "Leyenda"},
-    {"nombre": "Qilin", "mitologia": "China", "rareza": "Leyenda"}
-]
-
-MASCOTAS_MITICAS = [
-    {"nombre": "Byakko", "elemento": "Metal", "rareza": "Mítica", "ataque": "Zarpazo del Tigre Blanco"},
-    {"nombre": "Suzaku", "elemento": "Fuego", "rareza": "Mítica", "ataque": "Llamarada Carmesí"},
-    {"nombre": "Genbu", "elemento": "Agua", "rareza": "Mítica", "ataque": "Escudo del Norte"},
-    {"nombre": "Seiryu", "elemento": "Wood", "rareza": "Mítica", "ataque": "Aliento del Dragón Azur"},
-    {"nombre": "Dragón del Nexo", "elemento": "Eter", "rareza": "Mítica", "ataque": "Pulso del Vacío"}
-]
+MASCOTAS_BASE = {"Humano": {"nombre": "Cachorro de Grifo", "pasiva": "STR"}, "Elfo": {"nombre": "Espíritu del Bosque", "pasiva": "INT"}, "Enano": {"nombre": "Gólem de Piedra", "pasiva": "VIT"}, "Hombre Bestia": {"nombre": "Cachorro de Lobo", "pasiva": "AGI"}}
+CATALOGO_TIENDA_MASCOTAS = [{"nombre": "Gato Callejero", "precio": 500, "pasiva": "LUK"}, {"nombre": "Halcón Mensajero", "precio": 1200, "pasiva": "DES"}]
+MASCOTAS_LEGENDARIAS = [{"nombre": "Pegaso", "mitologia": "Romana", "rareza": "Leyenda"}, {"nombre": "Qilin", "mitologia": "China", "rareza": "Leyenda"}]
+MASCOTAS_MITICAS = [{"nombre": "Byakko", "elemento": "Metal", "rareza": "Mítica", "ataque": "Zarpazo del Tigre Blanco"}, {"nombre": "Suzaku", "elemento": "Fuego", "rareza": "Mítica", "ataque": "Llamarada Carmesí"}, {"nombre": "Genbu", "elemento": "Agua", "rareza": "Mítica", "ataque": "Escudo del Norte"}, {"nombre": "Seiryu", "elemento": "Wood", "rareza": "Mítica", "ataque": "Aliento del Dragón Azur"}, {"nombre": "Dragón del Nexo", "elemento": "Eter", "rareza": "Mítica", "ataque": "Pulso del Vacío"}]

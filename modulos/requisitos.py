@@ -30,17 +30,17 @@ class CoordinadorAgentes:
 
     def calcular_precio_sugerido(self, tier: str, nivel: int, clase: str):
         """
-        Motor de valoración automática para Tiers no Leyenda/Mítica.
-        Formula: (Nivel base * 10) + Ajuste de Clase.
+        Motor de valoración automática neutral.
+        Formula: (Nivel * 10) * Multiplicador de Tier.
+        Todas las clases tienen el mismo peso.
         """
         if tier in self.precios_objetivo:
             return self.precios_objetivo[tier]
         
-        # Ajuste de rareza por Tier
+        # Multiplicadores neutrales por Tier (sin distincion de clase)
         multiplicadores = {"VI": 0.5, "V": 1, "IV": 2, "III": 5, "II": 10, "I": 20}
-        base = nivel * 10 * multiplicadores.get(tier, 1)
         
-        # Ajuste por Clase (ejemplo: clases más complejas tienen +10% valor)
+        base = nivel * 10 * multiplicadores.get(tier, 1)
         return int(base)
 
     def detectar_y_reportar_conflictos(self):

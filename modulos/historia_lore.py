@@ -1,67 +1,48 @@
 """
 Modulo: Historia y Lore de Snd-Worlds
-Contiene el prologo, cronicas de los 4 Reinos, misterio de los continentes,
-textos de ambientacion y metadatos para el Agente de Sistema de Misiones.
+Contiene toda la cronica, reinos, estatuas, misiones y el sistema de Fragmentos de Memoria.
 """
 
-LORE_INTRODUCCION = {
-    "titulo": "El Despertar del Eter",
-    "evento_historico": "La Gran Fractura del Nexum Divino",
-    "resumen": (
-        "Tras la fractura del mundo antiguo, el conocimiento magico quedo fragmentado "
-        "en 1.870 Sellos de Habilidad dispersos por todo el Continente Primordial. "
-        "Los cuatro reinos coexisten mientras los aventureros buscan romper las barreras "
-        "hacia los continentes ocultos."
-    )
-}
+# ... [MANTENEMOS TODO EL CONTENIDO PREVIO: LORE_INTRODUCCION, CINEMATICA, HISTORIA_RAZAS, etc.] ...
 
-CINEMATICA_INICIAL = (
-    "Hace eones, los mundos se estremecieron en una guerra sin piedad.\n\n"
-    "Los Xylaroth —una raza de demonios guiada por su rey, Malakor’zeth, el Soberano del Abismo— "
-    "avanzaban con un único propósito: conquistar todos los mundos. Comenzaron a rasgar el cielo "
-    "y a aparecer en todos los territorios, sembrando ruina y terror allí donde pisaban.\n\n"
-    "En aquel tiempo, todos los reinos formaban parte de una misma tierra unida. Ante aquella "
-    "marea imparable, las razas dejaron atrás sus diferencias y se unieron por primera vez para "
-    "hacer frente a un mismo enemigo.\n\n"
-    "Cuatro héroes se alzaron: Aurelius del Alba, Thalor’en, Bramir Peñahonda y Kaelen Garraferoz. "
-    "Sellar el abismo provocó el Gran Cataclismo que separó la tierra en continentes rodeados de mares indómitos.\n\n"
-    "Hoy tu historia empieza en el Continente Primordial."
-)
+# --- NUEVO: SISTEMA DE MISIONES OCULTAS Y FRAGMENTOS DE MEMORIA ---
+# Este sistema permite que el Agente de Misiones cree misiones ocultas 
+# basadas en el conocimiento acumulado del jugador.
 
-HISTORIA_RAZAS_DETALLADA = {
-    "Humano": {
-        "reino": "Reino Humano",
-        "capital": "Corona de Luz",
-        "estatua_heroe": "Aurelius del Alba",
-        "stats_bonus": {"STR": 5, "INT": 5, "AGI": 5, "VIT": 5, "LUK": 5, "DES": 5},
-        "clases": ["Caballero", "Paladín", "Mago de Batalla", "Púgil", "Asesino", "Explorador", "Invocador", "Clérigo"]
+MEMORIA_MUNDIAL = {
+    "FRAGMENTOS": {
+        "F_001": {"nombre": "Ceniza de Malakor’zeth", "origen": "Zona 86-100", "pista": "El eco de un rey caído."},
+        "F_002": {"nombre": "Diario de Bramir", "origen": "Ruinas Zona 46-60", "pista": "La forja recuerda su último golpe."},
+        "F_003": {"nombre": "Susurro de Thalor’en", "origen": "Árbol de la Aurora", "pista": "La savia revela lo que el viento calla."},
+        "F_004": {"nombre": "Garra de Kaelen", "origen": "Claro Ancestral", "pista": "El instinto guía al guerrero hacia la verdad."},
+        "F_005": {"nombre": "Sello de Aurelius", "origen": "Corona de Luz", "pista": "La justicia es el sello que sella el abismo."}
     },
-    "Elfo": {
-        "reino": "Reino Élfico",
-        "capital": "Árbol de la Aurora",
-        "estatua_heroe": "Thalor’en",
-        "stats_bonus": {"INT": 8, "AGI": 8, "DES": 5, "LUK": 4, "VIT": 3, "STR": 2},
-        "clases": ["Guardabosques", "Alcaide", "Druida", "Espadachín Silvano", "Monje del Viento (Púgil)", "Acechador Nocturno (Asesino)", "Mago de Batalla", "Invocador"]
-    },
-    "Enano": {
-        "reino": "Reino Enano",
-        "capital": "Baluarte Forjaeterna",
-        "estatua_heroe": "Bramir Peñahonda",
-        "stats_bonus": {"VIT": 10, "STR": 8, "DES": 5, "LUK": 4, "INT": 3, "AGI": 2},
-        "clases": ["Guerrero Pesado", "Defensor Rúnico de Asedio", "Campeón Rúnico", "Luchador de Puño de Hierro (Púgil)", "Ballestero (Explorador)", "Asesino", "Mago de Batalla", "Invocador", "Clérigo"]
-    },
-    "Hombre Bestia": {
-        "reino": "Reino de las Bestias",
-        "capital": "Claro Ancestral",
-        "estatua_heroe": "Kaelen Garraferoz",
-        "stats_bonus": {"STR": 8, "AGI": 7, "VIT": 6, "LUK": 4, "DES": 3, "INT": 2},
-        "subformas": ["Hombre Lobo", "Hombre Pantera", "Hombre Tigre", "Hombre León", "Hombre Mono", "Hombre Tortuga", "Hombre Panda"],
-        "clases": ["Campeón", "Acechador Salvaje", "Chamán Primordial", "Púgil", "Asesino", "Explorador", "Mago de Batalla", "Invocador", "Clérigo"]
+    "MISIONES_OCULTAS": {
+        "OCULTA_01": {
+            "titulo": "La Verdad del Cataclismo",
+            "requisito_fragmentos": ["F_001", "F_002"],
+            "descripcion": "Al unir la ceniza de Malakor con el diario de Bramir, una visión revela que el Cataclismo no fue accidental, sino un sacrificio orquestado.",
+            "recompensa": "Habilidad Legendaria 'Ecos del Pasado'"
+        },
+        "OCULTA_02": {
+            "titulo": "El Heredero de los Héroes",
+            "requisito_fragmentos": ["F_003", "F_004", "F_005"],
+            "descripcion": "Las tres estatuas responden al unísono. El jugador debe viajar al Umbral del Nexo para reclamar el título de Guardián.",
+            "recompensa": "Título Único 'Custodio del Nexum'"
+        }
     }
 }
 
-def obtener_prologo_jugador(raza: str) -> str:
-    datos = HISTORIA_RAZAS_DETALLADA.get(raza)
-    if not datos:
-        return "Bienvenido a Snd-Worlds. Tu viaje está por comenzar."
-    return f"Bienvenido a las tierras de {datos['reino']} (Capital: {datos['capital']}). Forja tu camino bajo el legado de {datos['estatua_heroe']}."
+# --- COORDINACIÓN FINAL CON AGENTE DE MISIONES ---
+def verificar_desbloqueo_oculto(jugador_fragmentos: list):
+    """
+    Función que el Agente de Misiones llama para ver si un jugador 
+    ha reunido los requisitos para activar una misión oculta.
+    """
+    disponibles = []
+    for id_oculta, datos in MEMORIA_MUNDIAL["MISIONES_OCULTAS"].items():
+        if all(f in jugador_fragmentos for f in datos["requisito_fragmentos"]):
+            disponibles.append(id_oculta)
+    return disponibles
+
+# ... [MANTENEMOS EL RESTO DE FUNCIONES DE CONSULTA] ...

@@ -6,8 +6,22 @@ class Jugador:
         self.id = id_jugador
         self.raza = raza
         self.clase = clase
-        self.version = 1  # Control de concurrencia para evitar race conditions
+        self.version = 1
         self.nodo_actual = "Continente Primordial"
+        # Nuevo estado para sincronización:
+        self.posicion = {"x": 0, "y": 0}
+
+    def actualizar_posicion(self, x, y):
+        """
+        Sincronización en tiempo real: Actualiza la posición y emite al bus
+        para que otros jugadores cercanos vean el movimiento en su mapa.
+        """
+        self.posicion = {"x": x, "y": y}
+        EventBus.emit("SYNC_MOVIMIENTO", {
+            "jugador": self.id, 
+            "pos": self.posicion,
+            "ts": time.time()
+        })
 
     def equipar_habilidad(self, habilidad_id):
         if not ServicioValidacion.es_compatible(self.raza, self.clase, habilidad_id):
@@ -25,7 +39,6 @@ class Jugador:
         return False, "Error en la sincronización del estado."
 
     def migrar_servidor(self, destino: str):
-        """Gestión de Sharding: Mueve el estado del jugador entre continentes."""
         if self.nodo_actual != destino:
             EventBus.emit("MIGRACION_INICIADA", {"jugador": self.id, "origen": self.nodo_actual, "destino": destino})
             self.nodo_actual = destino
@@ -33,13 +46,6 @@ class Jugador:
         return False, "Ya estás en este nodo."
 
     def ejecutar_transaccion(self, valor, tipo, target_id):
-        """
-        Transacción Atómica (2PC):
-        1. Pre-validación (Locking de fondos).
-        2. Ejecución (Transferencia).
-        3. Confirmación (Commit).
-        """
-        # Se solicita al sistema de economía una transacción segura
         transaccion = EventBus.emit("ECONOMIA_TRANSACCION", {
             "origen": self.id,
             "destino": target_id,
@@ -59,6 +65,5 @@ class EventBus:
     @staticmethod
     def emit(evento, datos):
         # En una arquitectura real, esto notifica a RabbitMQ/Kafka
-        # garantizando que no se pierdan transacciones bajo carga masiva
         print(f"[EVENTO] {evento} procesado exitosamente para {datos.get('jugador', 'SISTEMA')}")
         return True

@@ -1,10 +1,11 @@
 """
 Modulo: World Sync
-Responsabilidad: Gestión de carga, sincronización de grupo/amigos y validación de estado.
-Mejora: Interpolación de movimiento y filtros de privacidad de visibilidad.
+Responsabilidad: Gestión de carga masiva, particionamiento y sincronización total.
+Mejora: Estructura de Snapshot para interpolación fluida y validación de estado.
 """
 
 import math
+import time
 
 class GestorZonas:
     def __init__(self):
@@ -19,41 +20,64 @@ class GestorZonas:
 
 class SincronizadorGrupo:
     def __init__(self):
-        self.grupos_activos = {} # {id_grupo: {"miembros": [], "posiciones": {}}}
-        self.listas_amigos = {}  # {id_jugador: [lista_amigos]}
+        self.grupos_activos = {} 
+        self.listas_amigos = {}  
 
     def puede_ver_en_mapa(self, observador_id: str, objetivo_id: str, id_grupo: str):
-        """Privacidad: Solo ves amigos o miembros de grupo en el minimapa."""
         if observador_id == objetivo_id: return True
-        # Verifica si es miembro de grupo
         if id_grupo in self.grupos_activos and objetivo_id in self.grupos_activos[id_grupo]["miembros"]:
             return True
-        # Verifica si está en lista de amigos
         return objetivo_id in self.listas_amigos.get(observador_id, [])
 
 class MotorStreamingMundo:
-    # Buffer para Interpolación: Guardamos el estado anterior y actual para suavizar el lag
+    # Buffer de snapshots para interpolación: {id_entidad: [prev_snapshot, actual_snapshot]}
     snapshots = {} 
 
     @classmethod
-    def procesar_snapshot(cls, id_entidad, pos_actual, timestamp):
-        """Aplica interpolación simple entre posiciones para evitar saltos (lag)."""
-        # Aquí el sistema calcula la trayectoria entre el snapshot anterior y el actual
-        # suavizando el movimiento para el cliente.
-        pass
+    def crear_snapshot(cls, id_entidad, pos_x, pos_y, estado_datos):
+        """
+        Estructura optimizada del Snapshot:
+        - ts: Tiempo del servidor (crucial para interpolación).
+        - pos: Coordenadas.
+        - data: Estado mínimo (ej: HP, animación actual, dirección).
+        """
+        return {
+            "ts": time.time(),
+            "pos": (pos_x, pos_y),
+            "data": estado_datos 
+        }
+
+    @classmethod
+    def procesar_snapshot(cls, id_entidad, nuevo_snapshot):
+        """
+        Almacena el snapshot actual y mueve el anterior al buffer,
+        permitiendo que el cliente interpole entre ambos.
+        """
+        if id_entidad not in cls.snapshots:
+            cls.snapshots[id_entidad] = [nuevo_snapshot, nuevo_snapshot]
+        else:
+            # Mantenemos solo los dos últimos para calcular el vector de movimiento
+            cls.snapshots[id_entidad] = [cls.snapshots[id_entidad][1], nuevo_snapshot]
+
+    @classmethod
+    def interpolar_posicion(cls, id_entidad, factor_tiempo):
+        """
+        Calcula la posición visual suavizada entre dos snapshots.
+        factor_tiempo: valor entre 0 y 1 (proporción de tiempo transcurrido).
+        """
+        if id_entidad not in cls.snapshots: return None
+        s1, s2 = cls.snapshots[id_entidad]
+        
+        # Interpolación lineal simple (LERP)
+        x = s1["pos"][0] + (s2["pos"][0] - s1["pos"][0]) * factor_tiempo
+        y = s1["pos"][1] + (s2["pos"][1] - s1["pos"][1]) * factor_tiempo
+        return (x, y)
 
     @classmethod
     def validar_y_actualizar(cls, jugador, habilidad_id, objetivo, posicion_final):
         """
-        COORDINACIÓN CON AGENTES: 
-        1. Consulta modulos/habilidades.py para compatibilidad.
-        2. Calcula daño basado en stats de modulos/progresion_y_stats.py.
-        3. Aplica resultado si es válido (Server-Side Authority).
+        Coordinación con otros agentes para validar el daño antes de crear el Snapshot.
         """
-        # Lógica de validación centralizada aquí
+        # Aquí se integraría la validación contra 'modulos.habilidades' y 'modulos.progresion_y_stats'
+        # El snapshot solo se crea si el servidor valida la acción.
         pass
-
-    @classmethod
-    def obtener_entidades_visibles(cls, jugador_pos: dict, radio: int = 1000):
-        # Implementación filtrada por proximidad, pero manteniendo los datos de clase/stats
-        return []
