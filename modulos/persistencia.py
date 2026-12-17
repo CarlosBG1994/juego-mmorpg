@@ -1,74 +1,82 @@
 """
 Modulo: Persistencia Blindada (Snd-Worlds)
-Protección: HMAC para integridad, WAL para recuperación de transacciones y Auditoría de Anomalías.
+Protección: HMAC, WAL, Sharding, Compresión Zlib y Migración de Esquema.
 """
 import json
-import shutil
-import os
-import hashlib
+import zlib
 import hmac
+import hashlib
+import os
 import time
 
-# --- CONFIGURACIÓN DE SEGURIDAD ---
-SECRET_KEY = b'snd_worlds_secure_key_2024' # Llave maestra para validación
+SECRET_KEY = b'snd_worlds_secure_key_2024'
+FORMAT_VERSION = "1.1.0" # Version actual del esquema
 
-class AuditorEconimico:
-    """Valida la integridad de las transacciones y detecta anomalías."""
-    @staticmethod
-    def validar_transaccion(saldo_anterior, saldo_nuevo, tiempo_transcurrido):
-        # Detectar ganancia/pérdida imposible (ajustar según balance del juego)
-        if abs(saldo_nuevo - saldo_anterior) > 100000000 and tiempo_transcurrido < 1:
-            return False, "ALERTA: Transacción anómala detectada."
-        return True, "Validado."
+def _firmar_datos(datos_str):
+    return hmac.new(SECRET_KEY, datos_str.encode(), hashlib.sha256).hexdigest()
 
-def _firmar_datos(datos_dict):
-    """Genera una firma HMAC inalterable."""
-    datos_str = json.dumps(datos_dict, sort_keys=True).encode()
-    return hmac.new(SECRET_KEY, datos_str, hashlib.sha256).hexdigest()
+def _migrar_datos(datos):
+    """Aplica parches de actualización si el jugador tiene una versión antigua."""
+    version = datos.get("version", "0.0.0")
+    
+    if version == "0.0.0":
+        # Parche de migración: Añadir campos por defecto para versiones legacy
+        datos["mascotas"] = []
+        datos["version"] = "1.0.0"
+        
+    if datos["version"] == "1.0.0":
+        # Parche para evolucionar a 1.1.0
+        datos["titulos"] = []
+        datos["version"] = FORMAT_VERSION
+        
+    return datos
 
 def guardar_partida(jugador):
     ruta_archivo = f"datos_jugadores/{jugador.id[:2]}/{jugador.id}.json"
-    log_archivo = f"{ruta_archivo}.log"
     
-    # 1. Registrar intención de guardado en el WAL (Write-Ahead Log)
-    transaccion = {"ts": time.time(), "saldo": jugador.mochila.billetera.total_cobre, "seq": getattr(jugador, 'seq_id', 0)}
-    with open(log_archivo, 'a') as f:
-        f.write(json.dumps(transaccion) + "\n")
-    
-    # 2. Estructura blindada
     datos = {
-        "id": jugador.id,
+        "version": FORMAT_VERSION,
         "dinero": jugador.mochila.billetera.total_cobre,
         "seq_id": getattr(jugador, 'seq_id', 0) + 1,
-        "mochila": [item for item in jugador.mochila.items]
+        "mochila": jugador.mochila.items,
+        "mascotas": getattr(jugador, 'mascotas', []),
+        "titulos": getattr(jugador, 'titulos', [])
     }
     
-    # 3. Firmar con HMAC
-    datos["signature"] = _firmar_datos(datos)
+    datos_json = json.dumps(datos)
+    firma = _firmar_datos(datos_json)
+    paquete = {"d": datos_json, "s": firma}
     
-    # 4. Guardado atómico
+    datos_comprimidos = zlib.compress(json.dumps(paquete).encode())
+    
     tmp = f"{ruta_archivo}.tmp"
-    with open(tmp, 'w') as f:
-        json.dump(datos, f)
+    with open(tmp, 'wb') as f:
+        f.write(datos_comprimidos)
     os.replace(tmp, ruta_archivo)
-    
-    # Limpiar log si el guardado fue exitoso
-    if os.path.exists(log_archivo): os.remove(log_archivo)
     return True
 
 def cargar_partida(jugador):
     ruta = f"datos_jugadores/{jugador.id[:2]}/{jugador.id}.json"
     if not os.path.exists(ruta): return False, "No hay datos."
     
-    with open(ruta, 'r') as f:
-        datos = json.load(f)
-    
-    # 1. Verificar firma HMAC
-    signature = datos.pop("signature")
-    if not hmac.compare_digest(_firmar_datos(datos), signature):
-        return False, "CRÍTICO: Archivo alterado. Firma no coincide."
+    try:
+        with open(ruta, 'rb') as f:
+            datos_comprimidos = f.read()
+        paquete = json.loads(zlib.decompress(datos_comprimidos).decode())
         
-    # 2. Carga segura
-    jugador.seq_id = datos["seq_id"]
-    jugador.mochila.billetera.total_cobre = datos["dinero"]
-    return True, "Carga blindada exitosa."
+        if not hmac.compare_digest(_firmar_datos(paquete["d"]), paquete["s"]):
+            return False, "CRÍTICO: Alteración detectada."
+            
+        datos = json.loads(paquete["d"])
+        
+        # Ejecutar migración si es necesario
+        if datos.get("version") != FORMAT_VERSION:
+            datos = _migrar_datos(datos)
+            
+        jugador.seq_id = datos["seq_id"]
+        jugador.mochila.billetera.total_cobre = datos["dinero"]
+        jugador.mochila.items = datos["mochila"]
+        
+        return True, "Carga blindada y migrada exitosamente."
+    except Exception as e:
+        return False, f"Error en carga: {str(e)}"

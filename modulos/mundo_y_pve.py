@@ -1,62 +1,63 @@
 """
 Modulo: Mundo y PvE de Snd-Worlds
-Gestiona los 4 reinos, biomas, climas, oficios, jefes de zona, 
-rutas fronterizas, drops y sinergia de fabricación.
+Gestiona los 4 reinos, arquitectura, bestiario avanzado y sistemas de combate dinámico.
 """
 
-# --- [SISTEMA DE DROPS Y FABRICACIÓN] ---
-TABLAS_DROP_JEFES = {
-    "Jefe_Bajo": {"objetos": ["Piel de lobo", "Hierro base"], "prob_mitica": 0.01},
-    "Jefe_Elite": {"objetos": ["Acero forjado", "Gema de poder", "Esencia de zona"], "prob_mitica": 0.05},
-    "Jefe_Nexo": {"objetos": ["Fragmento del Nexo", "Arma legendaria"], "prob_mitica": 0.15}
+# --- [BESTIARIO DINÁMICO: HABILIDADES Y ESTADOS] ---
+BESTIARIO_DETALLADO = {
+    "Jefe_Bajo": {
+        "nombre": "Lobo Alfa",
+        "habilidades_activas": ["Zarpazo Rápido (Tier VI)", "Aullido de Terror (Tier V)"],
+        "frenesi": {"hp_trigger": 0.20, "bonus": "Velocidad de ataque +50%, Daño +20%"},
+        "estado_mundo_mod": {"Invasión": "Aullido Lúgubre (Debuff masivo)"}
+    },
+    "Jefe_Elite": {
+        "nombre": "Comandante Abisal",
+        "habilidades_activas": ["Carga Oscura (Tier IV)", "Sello de Vacío (Tier IV)", "Drenaje de Alma (Tier III)"],
+        "frenesi": {"hp_trigger": 0.35, "bonus": "Escudo de Vacío (Inmune a CC), Daño reflejado 10%"},
+        "estado_mundo_mod": {"Clima_Tormenta": "Convoca Rayos del Vacío (Daño AoE)"}
+    },
+    "Jefe_Nexo": {
+        "nombre": "El Coloso del Nexo",
+        "aspecto": "Constructo gigante de piedra rúnica.",
+        "habilidades_activas": ["Láser del Nexo (Tier II)", "Onda Expansiva (Tier II)", "Invocar Fragmentos (Tier III)"],
+        "frenesi": {"hp_trigger": 0.50, "bonus": "Invulnerabilidad parcial, Invoca 3 fragmentos cada 10s"},
+        "estado_mundo_mod": {"Eclipse": "Láser del Nexo se vuelve continuo (Daño masivo)"}
+    }
 }
-
-RECETAS_SINTERGICAS = {
-    "Arma_Legendaria": {"materiales": {"Fragmento del Nexo": 1, "Acero forjado": 5}, "nivel_min": 80},
-    "Armadura_Elite": {"materiales": {"Esencia de zona": 3, "Piel de lobo": 10}, "nivel_min": 45},
-    "Accesorio_Gema": {"materiales": {"Gema de poder": 2, "Hierro base": 5}, "nivel_min": 25}
-}
-
-# --- [ESTRUCTURA URBANA Y BIOMAS] ---
-ESTRUCTURA_URBANA_REINOS = {
-    "Reino Humano": {"entorno": "Planicies fértiles", "capital": "Fortaleza Solar", "castillo": "Castillo de Aurelius"},
-    "Reino Elfo": {"entorno": "Bosques y praderas de éter", "capital": "Arbol Corazon de Sylva", "castillo": "Palacio de Cristal Élfico"},
-    "Reino Enano": {"entorno": "Montañas escarpadas", "capital": "Forja Profunda de Kar-Drak", "castillo": "Ciudadela Forjaeterna"},
-    "Reino Hombre Bestia": {"entorno": "Zonas áridas y oasis", "capital": "Bastion Primordial", "castillo": "Fortaleza de Kaelen"}
-}
-
-# --- [GESTIÓN DE JEFES Y MAZMORRAS] ---
-GESTION_JEFES_ZONA = {
-    "Zonas_1_15": {"jefes": ["Jefe Bandido", "Lobo Alfa"], "respawn": 15},
-    "Zonas_46_60": {"jefes": ["Comandante Abisal", "Dragón Menor"], "respawn": 20},
-    "Zonas_Neutrales": {"jefes": ["El Coloso del Nexo", "Avatar de Malakor'zeth"], "respawn": 20}
-}
-
-class GestorSinergiaArtesanal:
-    @staticmethod
-    def verificar_fabricacion(jugador, receta_id, inventario_materiales):
-        receta = RECETAS_SINTERGICAS.get(receta_id)
-        if not receta: return "Receta no encontrada."
-        for mat, cant in receta["materiales"].items():
-            if inventario_materiales.get(mat, 0) < cant:
-                return f"Faltan materiales: {mat}."
-        return "Materiales validados."
 
 class Mazmorra:
-    def __init__(self, nombre: str, nivel_recomendado: int, zona: str, jefe_final: str):
+    def __init__(self, nombre, zona, jefe):
         self.nombre = nombre
-        self.nivel_recomendado = nivel_recomendado
         self.zona = zona
-        self.jefe_final = jefe_final
-        self.respawn_jefe = 18 
+        self.jefe = jefe
+        self.respawn = 18 
+    
+    def obtener_estado_combate(self, hp_actual, hp_max, estado_mundo):
+        """
+        Calcula si el jefe activa Frenesí o modifica habilidades por el estado del mundo.
+        """
+        jefe_data = BESTIARIO_DETALLADO.get(self.jefe, {})
+        hp_pct = hp_actual / hp_max
+        
+        acciones = []
+        # Check Frenesí
+        if hp_pct <= jefe_data["frenesi"]["hp_trigger"]:
+            acciones.append(f"MODO FRENESÍ: {jefe_data['frenesi']['bonus']}")
+            
+        # Check Estado del Mundo
+        if estado_mundo in jefe_data.get("estado_mundo_mod", {}):
+            acciones.append(f"MODO MUNDO: {jefe_data['estado_mundo_mod'][estado_mundo]}")
+            
+        return acciones
 
     def derrotar_jefe(self):
-        return f"¡{self.jefe_final} derrotado! Respawn en {self.respawn_jefe} min."
+        return f"¡{self.jefe} ha caído! Respawn en {self.respawn} min."
 
-class GestorEventosMundo:
-    @staticmethod
-    def iniciar_evento_invasion(zona_origen, zona_destino):
-        return f"¡ALERTA! Invasión desde {zona_origen} hacia {zona_destino}."
-
-def obtener_escena_jugador(posicion_x, posicion_y):
-    return {"entidades": "Renderizado 3D de alta definición", "clima": "Dinámico", "estado_jefes": "Activo"}
+# --- [ARQUITECTURA Y ESTRUCTURA PREVIA SE MANTIENE] ---
+ARQUITECTURA_REINOS = {
+    "Reino Humano": {"estilo": "Medieval Imperial", "castillo": "Piedra blanca, 5 niveles"},
+    "Reino Elfo": {"estilo": "Bio-Orgánico", "castillo": "Cristal flotante en árbol madre"},
+    "Reino Enano": {"estilo": "Brutalismo Rúnico", "castillo": "Fortaleza inexpugnable de granito"},
+    "Reino Hombre Bestia": {"estilo": "Tribal-Nómada", "castillo": "Fortaleza de piedra, huesos y cueros"}
+}

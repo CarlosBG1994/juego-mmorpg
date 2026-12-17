@@ -100,5 +100,29 @@
     "rol": "Control de fabricación de objetos basado en ubicación geográfica y recetas.",
     "archivo": "modulos/profesiones.py",
     "es_creador_modulos": false
+  },
+  "motor_combate": {
+    "nombre": "Agente · Motor de Combate en Tiempo Real",
+    "rol": "Controla el cálculo dinámico de ataques sin turnos, consumo de PV/PM, enfriamientos y golpes críticos.",
+    "archivo": "modulos/motor_combate.py",
+    "es_creador_modulos": false
+  },
+  "agente_vision": {
+    "nombre": "Agente · Visión y Movimiento",
+    "rol": "Traduce los datos del Integrador en una interfaz visual tipo MMORPG, gestionando sprites y vista de juego.",
+    "archivo": "modulos/agente_vision.py",
+    "es_creador_modulos": false
+  },
+  "motor_eventos": {
+    "nombre": "Agente · Motor de Eventos",
+    "rol": "Gestor de ticks del servidor, regeneración pasiva y heartbeat del mundo.",
+    "archivo": "modulos/motor_eventos.py",
+    "es_creador_modulos": false
+  },
+  "render_engine": {
+    "nombre": "Agente · Renderizado Gráfico",
+    "rol": "Convierte los estados de los agentes en una vista de juego limpia y optimizada para móvil.",
+    "archivo": "modulos/render_engine.py",
+    "es_creador_modulos": false
   }
 }

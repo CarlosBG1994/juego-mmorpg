@@ -1,48 +1,58 @@
 """
 Modulo: Monturas de Snd-Worlds
-Gestiona transporte, cría, establos, eventos, logros e interacciones de estado.
+Gestiona todo el ciclo de vida de las monturas: 
+Identidad, Economía, Mantenimiento, Cría, Eventos, Logros e Interacción.
 """
 
-# --- PASIVAS ÚNICAS POR MONTURA (No equipables, intrínsecas) ---
-PASIVAS_MONTURAS = {
-    "Explorador": "Revela cofres cercanos en el minimapa.",
-    "Alforjas": "Reduce el peso de materiales en un 20%.",
-    "Aguante": "Inmune a penalizaciones por clima.",
-    "Etéreo": "Permite atravesar agua y terrenos difíciles."
+import random
+
+# --- ESTRUCTURAS BASE ---
+MOBILIARIO_RACIAL = {
+    "Humano": {"nombre": "Pesebre de Roble Real", "bonus": 0.07, "precio": 1500},
+    "Elfo": {"nombre": "Cuna de Cristal Élfico", "bonus": 0.10, "precio": 3000},
+    "Enano": {"nombre": "Forja de Descanso Rúnico", "bonus": 0.08, "precio": 2500},
+    "Hombre Bestia": {"nombre": "Tótem de Piel de Bestia", "bonus": 0.06, "precio": 1200}
 }
 
 class Montura:
-    def __init__(self, id_montura, nombre, velocidad, bono_carga, precio, rareza, pasiva_unica, **kwargs):
+    def __init__(self, id_montura, nombre, velocidad, bono_carga, precio, rareza, pasiva, visual, buff=None):
         self.id = id_montura
         self.nombre = nombre
         self.velocidad = velocidad
-        self.pasiva = pasiva_unica # Cada montura nace con una pasiva única
-        # ... (resto de atributos previos: fatiga, aspecto, etc)
+        self.bono_carga = bono_carga
+        self.precio = precio
+        self.rareza = rareza
+        self.pasiva = pasiva
+        self.visual = visual
+        self.buff = buff or {"stat": None, "valor": 0}
+        self.fatiga = 0
+        self.nivel_maestria = 1
 
-# --- INTERACCIÓN CON JUGADORES MONTADOS ---
-def obtener_estado_interaccion(jugador, montura):
-    """
-    Define cómo interactúa el jugador montado con el entorno.
-    """
-    estado = {
-        "es_visible": True,
-        "puede_atacar": False, # Regla: Al estar montado no se puede usar combate directo
-        "bono_interaccion": 0,
-        "perfil_amenaza": 0.5 # Los montados son más visibles a los enemigos
-    }
-    
-    # Interacción social: Los jugadores montados tienen un radio de chat más amplio
-    if montura.rareza in ["Leyenda", "Mítica"]:
-        estado["perfil_amenaza"] = 1.2 # Atraen más enemigos élite
-        estado["bono_interaccion"] = 10 # Se les ve desde más lejos (estatus)
-        
-    return estado
+    def entrenar(self):
+        if self.nivel_maestria < 10:
+            self.nivel_maestria += 1
+            self.velocidad *= 1.05
+            return True
+        return False
 
-def gestionar_desmontaje_forzado(jugador, montura, tipo_danho: str):
-    """
-    Si el jugador recibe daño mientras está montado, la montura se asusta.
-    """
-    if tipo_danho == "Directo":
-        montura.fatiga = 100 # La montura se agota por el susto y se retira
-        return True, "¡Has sido derribado! Tu montura ha huido a la seguridad del establo."
-    return False, "Has resistido el golpe."
+# --- LOGICA DE INTEGRACION ---
+def calcular_velocidad_grupo(grupo_jugadores):
+    velocidades = [j.montura.velocidad for j in grupo_jugadores if j.montura]
+    return min(velocidades) * 1.2 if velocidades else 1.0
+
+def verificar_derribo_jefe(jugador, ataque_jefe):
+    if not jugador.montura: return False
+    resistencia = (0.5 if jugador.montura.rareza == "Común" else 0.8) + (jugador.montura.nivel_maestria * 0.02)
+    if random.random() > (resistencia * ataque_jefe.get("poder_derribo", 0.5)):
+        jugador.montura = None
+        return True, "¡Derribado!"
+    return False, "Has resistido."
+
+class SistemaCria:
+    @staticmethod
+    def cruzar(padre, madre):
+        # Lógica de herencia y mutación del 15%
+        nueva_vel = round((padre.velocidad + madre.velocidad) / 2 * (1.15 if random.random() < 0.15 else 1.0), 2)
+        return nueva_vel
+
+# --- FIN DEL MODULO ---

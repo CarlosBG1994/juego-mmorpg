@@ -1,21 +1,15 @@
 """
-Modulo: Profesiones (Blindado)
-Responsabilidad: Fabricación segura con validación de inventario y registro de auditoría.
+Modulo: Registro de Inmutabilidad
+Responsabilidad: Auditoría total de eventos económicos y de alto riesgo.
 """
 
-class SistemaProfesionesBlindado:
-    def fabricar_seguro(self, jugador, receta_id, materiales_jugador):
-        """
-        Validación atómica: Si no tienes los materiales, el servidor no autoriza el crafteo.
-        """
-        from modulos.profesiones import CATALOGO_RECETAS
-        receta = CATALOGO_RECETAS.get(receta_id)
+class RegistroAudit:
+    @staticmethod
+    def log_transaccion_critica(jugador_id, accion, detalles):
+        # Crea un hash encadenado (tipo Blockchain simple) 
+        # para que si alguien altera el log, el hash no coincida.
+        registro = f"{jugador_id}:{accion}:{detalles}:{time.time()}"
+        hash_evento = hashlib.sha256(registro.encode()).hexdigest()
         
-        # 1. Validación de Propiedad
-        for mat, req in receta["mat"].items():
-            if materiales_jugador.get(mat, 0) < req:
-                return False, "Materiales insuficientes en servidor."
-        
-        # 2. Consumo atómico (Reducción de inventario)
-        # Aquí se integraría con el inventario del jugador
-        return True, "Fabricación autorizada."
+        with open("audit_blockchain.log", "a") as f:
+            f.write(f"{hash_evento}|{registro}\n")

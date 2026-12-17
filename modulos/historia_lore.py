@@ -1,70 +1,55 @@
 """
 Modulo: Historia y Lore de Snd-Worlds
-Sistema completo de: Crónicas, Facciones, Rangos, Eventos de Frenesí,
-Biblioteca, Misiones, Tablas de Drop y Bitácora de Eventos Globales.
+Códice del Mundo en Silencio: Narrativa progresiva y jerarquía de apertura de continentes.
 """
-import time
 
-# --- 1. BITÁCORA DE CRÓNICAS DEL SERVIDOR ---
-# Registro histórico de los grandes logros del servidor.
-BITACORA_HISTORICA = [] 
+# --- MENSAJE OCULTO: EL CÓDICE DEL MUNDO ---
+CODIGO_DE_APERTURA = {
+    "fragmento_humano": "La sangre del Alba es la tinta de la traición.",
+    "fragmento_elfo": "El viento silba nombres que el bosque enterró.",
+    "fragmento_enano": "El martillo que salvó al mundo, lo partió en dos.",
+    "fragmento_bestia": "La manada liberada devorará sus propias cadenas.",
+    "mensaje_final": "Para abrir las puertas del cielo y el abismo, los pilares de piedra deben caer."
+}
 
-def registrar_evento_historico(titulo: str, descripcion: str, jugador: str):
-    evento = {
-        "ts": time.time(),
-        "titulo": titulo,
-        "descripcion": descripcion,
-        "protagonista": jugador
+# --- ESTRUCTURA DE PROGRESIÓN (Misiones Ocultas necesarias) ---
+NARRATIVA_APERTURA_CONTINENTES = {
+    "Archipielago_Vientos": {
+        "requisito": "Completar la investigación de las 4 Estatuas Heroicas.",
+        "pista": "El jugador debe encontrar el 'Canto de las Islas' en las ruinas de la Zona 46-60.",
+        "npc_revelador": "El Anciano del Gremio en la zona neutral."
+    },
+    "Continente_Abisal": {
+        "requisito": "Encontrar los 4 fragmentos del Códice.",
+        "pista": "La verdad se encuentra donde el artefacto de Malakor fue forjado.",
+        "evento": "La caída de la Estatua de Bramir."
     }
-    BITACORA_HISTORICA.append(evento)
-    return f"Evento registrado en la Crónica: {titulo}"
-
-def obtener_ultimos_eventos(n: int = 5):
-    """Permite a los NPCs narrar eventos recientes a los jugadores."""
-    return BITACORA_HISTORICA[-n:]
-
-# --- 2. SISTEMA DE FACCIONES Y RANGOS ---
-FACCIONES_MUNDO = {
-    "Orden de la Llama Dorada": {"reino": "Humano", "rangos": ["Iniciado", "Escudero", "Paladín", "Comandante", "Exaltado"]},
-    "Círculo de la Savia Eterna": {"reino": "Elfo", "rangos": ["Brote", "Guardiana", "Druida", "Archidruida", "Guardián de la Savia"]},
-    "Gremio de la Forja Rúnica": {"reino": "Enano", "rangos": ["Aprendiz", "Oficial", "Maestro Forjador", "Herrero Rúnico", "Anciano de la Forja"]},
-    "Clan de la Garra Ancestral": {"reino": "Hombre Bestia", "rangos": ["Cachorro", "Rastreador", "Guerrero", "Veterano", "Alfa de la Manada"]},
-    "Sindicato de Escamas Primordiales": {"reino": "Dracónico", "rangos": ["Acólito", "Escama menor", "Guardián del Fuego", "Custodio de Ceniza", "Ascendido"]}
 }
 
-# --- 3. EVENTOS DE MUNDO Y TABLAS DE BOTÍN ---
-EVENTOS_MUNDO = {
-    "FRENESI": {"desc": "Corrupción en aumento, enemigos potenciados.", "multiplicadores": {"XP": 2.0, "ATK": 1.5}},
-    "MAZMORRA_JEFE": {"cooldown": "20 min", "objetivo": "Estabilizar el sello Xylaroth"}
+# --- HISTORIA DETALLADA: LA GUERRA Y EL MENSAJE ---
+HISTORIA_CAMPANA = {
+    "La Guerra de las Cenizas": (
+        "Hace eones, la guerra contra Malakor’zeth no se ganó con heroísmo, sino con un pacto oscuro. "
+        "Los cuatro héroes descubrieron que el Ojo del Vacío no podía ser destruido. "
+        "Aurelius, Thalor’en, Bramir y Kaelen se convirtieron voluntariamente en los receptores "
+        "de la esencia demoníaca, aprisionando el poder de los Xylaroth dentro de sus cuerpos convertidos en piedra. "
+        "Las estatuas en cada capital no son monumentos, son sellos vivos."
+    ),
+    "El Gran Cataclismo": (
+        "El mundo no se partió por una explosión, sino por el desgarro de la realidad cuando los héroes "
+        "fueron transformados. Cada continente es un fragmento de una prisión mayor, diseñada para que "
+        "nunca volviéramos a estar unidos bajo una misma verdad."
+    )
 }
 
-DROPS_JEFES_MAZMORRA = {
-    "Zonas_Bajas_1_15": {"prob_leg": 0.01, "especial": ["Anillo del Guardia Caído"]},
-    "Zonas_Intermedias_46_60": {"prob_leg": 0.05, "especial": ["Espada Rúnica del Desterrado"]},
-    "Zonas_Top_86_100": {"prob_leg": 0.15, "especial": ["Excalibur del Nexo"]}
-}
+# --- INTEGRACIÓN CON AGENTE DE MISIONES ---
+def obtener_pista_oculta(id_nodo: str):
+    """
+    El Agente de Misiones consulta este método para dar pistas crípticas
+    en lugar de objetivos directos.
+    """
+    return NARRATIVA_APERTURA_CONTINENTES.get(id_nodo, {}).get("pista")
 
-# --- 4. MAPA NARRATIVO Y MISIONES ---
-MAPA_NARRATIVO_MISIONES = {
-    "Principal": {"origen": "Estatuas Heroicas", "ruta": "Capital -> Centro del Continente"},
-    "Secundaria": {"origen": "Tablones de Gremio", "temas": "Tareas de facción y escolta"},
-    "Oculta": {"origen": "Fragmentos de Memoria", "temas": "La verdad del Gran Cataclismo"}
-}
-
-# --- 5. LOGROS HISTÓRICOS ---
-LOGROS_HISTORICOS = {
-    "HISTORIADOR_REAL": {"titulo": "Sabio de la Era Antigua", "requisito": "Leer 4 estatuas"},
-    "EXPLORADOR_DEL_ABISMO": {"titulo": "Caminante de la Fractura", "requisito": "Visitar 8 zonas"}
-}
-
-# --- 6. FUNCIONES DE COORDINACIÓN DE SISTEMA ---
-def obtener_rango_reputacion(faccion: str, puntos: int) -> str:
-    umbrales = [0, 1000, 3000, 6000, 10000]
-    rangos = FACCIONES_MUNDO.get(faccion, {}).get("rangos", [])
-    idx = sum(1 for u in umbrales if puntos >= u) - 1
-    return rangos[min(idx, len(rangos)-1)]
-
-def consultar_drop_mazmorra(zona: str):
-    return DROPS_JEFES_MAZMORRA.get(zona, {})
-
-# [MANTENEMOS: CINEMATICA_INICIAL, HISTORIA_RAZAS, PROLOGOS, BIBLIOTECA, DIALOGOS]
+def verificar_fragmentos(jugador_coleccion: list):
+    """Verifica si el jugador tiene los fragmentos necesarios para la verdad."""
+    return len(jugador_coleccion) >= 4
